@@ -566,6 +566,7 @@
     const NOTIF_SEEN_KEY = 'shaha_finlease_seen_notifs_v1';
     const LETTER_TEMPLATE_KEY = 'shaha_finlease_letter_tpl_v1';
     const CALLER_LETTERS_KEY = 'shaha_finlease_caller_letters_v1';
+    const DELETED_CALLERS_KEY = 'shaha_finlease_deleted_callers_v1';
     const EXITED_STATUSES = ['Resigned', 'Absconding', 'Terminated'];
 
     const BUILTIN_LETTER_TOKENS = ['name', 'firstName', 'lastName', 'empCode', 'dob', 'gender', 'joiningDate', 'confirmationDate', 'process', 'branch', 'manager', 'salary', 'insuranceStatus', 'companyName'];
@@ -667,7 +668,7 @@
             showToast('Supabase init error: ' + (e.message || 'Check URL/Key'), 'error');
           }
         } else {
-          showToast('Supabase SDK load nahi hua — internet/firewall check karein.', 'error');
+          showToast('Unable to load Supabase SDK — please check your internet connection or firewall.', 'error');
         }
       }
       sbClient = null;
@@ -1184,6 +1185,29 @@
         el.classList.add('opacity-0');
         setTimeout(() => el.remove(), 300);
       }, 2800);
+    }
+
+    function showUndoToast(msg, onUndo) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold bg-slate-900 text-white flex items-center gap-3 transition-opacity duration-300';
+      const txt = document.createElement('span');
+      txt.textContent = msg;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Undo';
+      btn.className = 'px-2.5 py-1 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-[11px] font-bold cursor-pointer';
+      btn.onclick = () => {
+        el.remove();
+        if (typeof onUndo === 'function') onUndo();
+      };
+      el.appendChild(txt);
+      el.appendChild(btn);
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 8000);
     }
 
     function openConfirmModal(title, message, onConfirm) {
@@ -2875,6 +2899,7 @@
               <div class="text-xs font-bold text-slate-700">Data Utilities</div>
               <div class="flex flex-wrap gap-2">
                 <button type="button" onclick="exportCSV()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">Export CSV</button>
+                <button type="button" onclick="openDeletedTrashModal()" class="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-700 cursor-pointer">Restore Deleted (${getDeletedCallers().length})</button>
                 <button type="button" onclick="confirmClearAllCallers()" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer">Clear All Callers</button>
                 <button type="button" onclick="confirmResetDemo()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 cursor-pointer">Reset Sample Data</button>
               </div>
@@ -2901,7 +2926,7 @@
                   </div>
                   <div>
                     <div class="text-xs font-bold text-emerald-900">Supabase Live Sync Active</div>
-                    <div class="text-[11px] text-emerald-700">Project URL &amp; Public Key security ke liye hidden hain.</div>
+                    <div class="text-[11px] text-emerald-700">Project URL &amp; Public Key are hidden for security.</div>
                   </div>
                 </div>
                 ${!isHardcoded ? `
@@ -2954,7 +2979,7 @@
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">Full Custom Text</span>
             </div>
             <p class="text-xs text-slate-500">
-              Pura confirmation letter text apni company ke format ke hisaab se edit karein, ya har caller ke letter me alag text update karein.
+              Customize the entire confirmation letter text to match your company format, or edit individual caller letters as needed.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -3450,6 +3475,11 @@
               <div class="flex items-center gap-2.5">
                 <h3 class="text-sm font-bold text-slate-900">Callers Directory (${rows.length})</h3>
                 <span class="hidden sm:inline-block text-[11px] text-slate-400">&bull; Auto 90/120-day probation tracking</span>
+                ${(isHR && getDeletedCallers().length > 0) ? `
+                  <button type="button" onclick="openDeletedTrashModal()" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold cursor-pointer">
+                    Restore Deleted (${getDeletedCallers().length})
+                  </button>
+                ` : ''}
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
@@ -4198,9 +4228,9 @@
           <div class="rounded-xl bg-blue-50/70 border border-blue-200 p-3 flex flex-wrap items-center justify-between gap-2">
             <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
               <input type="checkbox" id="lt-showLetterheadInFull" ${tpl.showLetterheadInFull !== false ? 'checked' : ''} class="w-4 h-4 rounded text-blue-600" />
-              Top Company Letterhead Header dikhao
+              Show Top Company Letterhead Header
             </label>
-            <span class="text-[11px] text-blue-700">Word select karke Bold / Right Align use karein</span>
+            <span class="text-[11px] text-blue-700">Select text and use Bold / Right Align</span>
           </div>
 
           <div>
@@ -4217,7 +4247,7 @@
               </div>
             </div>
             <div id="lt-fullText" contenteditable="true" class="letter-rich-editor w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs sm:text-sm leading-relaxed font-sans focus:ring-2 focus:ring-blue-600 focus:border-blue-600">${editorHTML}</div>
-            <div class="mt-1.5 text-[10px] text-slate-500">Word select karke <strong>B</strong> (<kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-200 font-mono">Ctrl+B</kbd>) click karein ya MS Word se seedha copy-paste karein — bold yahin live dikhega.</div>
+            <div class="mt-1.5 text-[10px] text-slate-500">Select words and click <strong>B</strong> (<kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-200 font-mono">Ctrl+B</kbd>) or paste directly from MS Word — formatting will preview live here.</div>
             <div id="lt-token-list" class="mt-2 flex flex-wrap gap-1"></div>
 
             <!-- Add Custom Token Option -->
@@ -4328,9 +4358,9 @@
           <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 flex flex-wrap items-center justify-between gap-2">
             <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
               <input type="checkbox" id="clt-showHeader" ${showHeader ? 'checked' : ''} class="w-4 h-4 rounded text-emerald-600" />
-              Top Company Letterhead Header dikhao
+              Show Top Company Letterhead Header
             </label>
-            <span class="text-[11px] text-emerald-800 font-medium">Sirf is caller ka letter edit hoga</span>
+            <span class="text-[11px] text-emerald-800 font-medium">Applies only to this caller's letter</span>
           </div>
 
           <div>
@@ -4347,7 +4377,7 @@
               </div>
             </div>
             <div id="clt-text" contenteditable="true" class="letter-rich-editor w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs sm:text-sm leading-relaxed font-sans focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">${editorHTML}</div>
-            <div class="mt-1 text-[10px] text-slate-500">Word select karke <strong>B</strong> (<kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-200 font-mono">Ctrl+B</kbd>) click karein ya MS Word se seedha copy-paste karein — bold yahin live dikhega.</div>
+            <div class="mt-1 text-[10px] text-slate-500">Select words and click <strong>B</strong> (<kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-200 font-mono">Ctrl+B</kbd>) or paste directly from MS Word — formatting will preview live here.</div>
             <div class="mt-2 flex flex-wrap gap-1">
               ${Object.entries(tokenMap).map(([key, val]) => `
                 <button type="button" onmousedown="event.preventDefault(); insertCallerTokenValue('${escapeHTML(key)}')" title="Insert: ${escapeHTML(val || '')}" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-700 text-[10px] font-mono font-semibold cursor-pointer">+ ${escapeHTML(key)}</button>
@@ -4451,7 +4481,7 @@
         const showHdr = typeof customEntry === 'object' ? Boolean(customEntry.showHeader) : false;
         const customNotice = isHR ? `
           <div class="no-print mb-4 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-800">
-            <span>Is caller ke liye custom edited letter save hai (Master Format override active).</span>
+            <span>A custom edited letter is saved for this caller (Master Format override active).</span>
             <button type="button" onclick="resetCallerLetterText('${c.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 font-semibold text-amber-900 cursor-pointer">Use Master Format</button>
           </div>
         ` : '';
@@ -4881,7 +4911,7 @@
         if (urlEl) urlEl.value = url;
       }
       if (!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(url) || url.includes('supabase.com')) {
-        showToast('Invalid Project URL! Format hona chahiye: https://your-project-id.supabase.co', 'error');
+        showToast('Invalid Project URL! Expected format: https://your-project-id.supabase.co', 'error');
         return;
       }
       const localUsersBackup = JSON.parse(JSON.stringify(state.users || []));
@@ -4938,7 +4968,7 @@
     async function downloadConfiguredHtml() {
       const cfg = getEffectiveSupabaseConfig();
       if (!cfg.url || !cfg.anonKey) {
-        showToast('Pehle Supabase connect karein.', 'error');
+        showToast('Please connect Supabase first.', 'error');
         return;
       }
       const replacement = `const SUPABASE_CONFIG = {\n      url: '${cfg.url.replace(/'/g, "\\'")}',\n      anonKey: '${cfg.anonKey.replace(/'/g, "\\'")}'\n    };`;
@@ -4948,7 +4978,7 @@
         const rawHtml = await res.text();
         const re = /const SUPABASE_CONFIG\s*=\s*\{[\s\S]*?\};/;
         if (!re.test(rawHtml)) throw new Error('Config block missing');
-        const updatedHtml = rawHtml.replace(re, replacement);
+        const updatedHtml = rawHtml.replace(re, () => replacement);
         const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -4957,10 +4987,10 @@
         a.click();
         a.remove();
         URL.revokeObjectURL(a.href);
-        showToast('Ready index.html download ho gayi! Bas ise GitHub par upload karein.');
+        showToast('Ready index.html downloaded! Upload this file to GitHub.');
       } catch (err) {
         copySupabaseConfigSnippet();
-        showToast('Direct download sirf live URL par chalta hai — Config clipboard par copy ho gaya, lines 559-562 me paste karein.', 'info');
+        showToast('Direct download works on live URLs only — Config copied to clipboard; paste it at lines 559-562.', 'info');
       }
     }
 
@@ -4986,21 +5016,146 @@
       }
     }
 
-    // ===================== DELETE, CLEAR, RESET & CSV EXPORT =====================
+    // ===================== DELETE, UNDO / TRASH RESTORE, CLEAR & CSV EXPORT =====================
+    function getDeletedCallers() {
+      const hrUser = getHRUsers().find(u => Array.isArray(u.permissions?.deletedCallers));
+      if (hrUser) {
+        return hrUser.permissions.deletedCallers.slice();
+      }
+      try {
+        const saved = JSON.parse(localStorage.getItem(DELETED_CALLERS_KEY) || '[]');
+        return Array.isArray(saved) ? saved : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveDeletedCallers(list) {
+      const trimmed = (Array.isArray(list) ? list : []).slice(0, 50);
+      try {
+        localStorage.setItem(DELETED_CALLERS_KEY, JSON.stringify(trimmed));
+      } catch (e) {}
+      const hrUser = getHRUsers().find(u => Array.isArray(u.permissions?.deletedCallers)) || (session.user?.role === 'hr' ? session.user : getHRUsers()[0]);
+      if (hrUser) {
+        hrUser.permissions = { ...(hrUser.permissions || {}), all: true, deletedCallers: trimmed };
+        dbUpsertUser(hrUser);
+      }
+    }
+
+    function archiveDeletedCallers(callersToArchive) {
+      if (!Array.isArray(callersToArchive) || callersToArchive.length === 0) return [];
+      const actor = session.user?.name || 'HR';
+      const nowStr = new Date().toLocaleString('en-IN');
+      const entries = callersToArchive.map((c, idx) => ({
+        trashId: 'del-' + Date.now() + '-' + idx,
+        deletedAt: nowStr,
+        deletedBy: actor,
+        caller: { ...c }
+      }));
+      const next = [...entries, ...getDeletedCallers()];
+      saveDeletedCallers(next);
+      return entries;
+    }
+
+    function restoreDeletedCaller(trashId, reopenModal = false) {
+      if (session.user?.role !== 'hr') return;
+      const trash = getDeletedCallers();
+      const entry = trash.find(x => x.trashId === trashId);
+      if (!entry || !entry.caller) return;
+
+      const restored = normalizeCaller({ ...entry.caller });
+      if (!state.callers.some(x => x.id === restored.id)) {
+        state.callers.unshift(restored);
+      }
+      const remaining = trash.filter(x => x.trashId !== trashId);
+      saveDeletedCallers(remaining);
+      logAudit(`Restored deleted caller ${restored.name} (${restored.empCode}).`);
+      showToast(`Restored ${restored.name} (${restored.empCode})!`);
+      dbUpsertCaller(restored);
+      renderApp();
+      if (reopenModal) {
+        if (remaining.length > 0) openDeletedTrashModal();
+        else closeQuickModal();
+      }
+    }
+
+    function permanentRemoveTrashItem(trashId) {
+      if (session.user?.role !== 'hr') return;
+      const remaining = getDeletedCallers().filter(x => x.trashId !== trashId);
+      saveDeletedCallers(remaining);
+      showToast('Removed from trash permanently.', 'info');
+      renderApp();
+      if (remaining.length > 0) openDeletedTrashModal();
+      else closeQuickModal();
+    }
+
+    function emptyDeletedTrash() {
+      if (session.user?.role !== 'hr') return;
+      saveDeletedCallers([]);
+      closeQuickModal();
+      showToast('Trash emptied.', 'info');
+      renderApp();
+    }
+
+    function openDeletedTrashModal() {
+      if (session.user?.role !== 'hr') return;
+      const trash = getDeletedCallers();
+      openQuickModal(`Recently Deleted Callers (${trash.length})`, `
+        <div class="space-y-3">
+          ${trash.length === 0 ? `
+            <div class="py-8 text-center text-xs text-slate-500">
+              No recently deleted callers found. Deleted records appear here for instant restore.
+            </div>
+          ` : `
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+              <span>Click <strong>Restore</strong> to undo deletion and save back to Supabase.</span>
+              <button type="button" onclick="emptyDeletedTrash()" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold cursor-pointer">Empty Trash</button>
+            </div>
+            <div class="max-h-80 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+              ${trash.map(item => {
+                const c = item.caller || {};
+                const mgr = getManagerById(c.managerId);
+                return `
+                  <div class="p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50/70">
+                    <div>
+                      <div class="text-xs font-bold text-slate-900">${escapeHTML(c.name || 'Caller')} <span class="font-mono text-[11px] text-slate-500">(${escapeHTML(c.empCode || '')})</span></div>
+                      <div class="text-[11px] text-slate-500">${escapeHTML(c.branch || mgr.branch || '—')} &bull; ${escapeHTML(c.status || '')} &bull; Deleted: ${escapeHTML(item.deletedAt || '')}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="restoreDeletedCaller('${item.trashId}', true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Restore</button>
+                      <button type="button" onclick="permanentRemoveTrashItem('${item.trashId}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:text-rose-700 text-slate-500 text-[11px] font-semibold cursor-pointer">Remove</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+          <div class="pt-2 flex justify-end">
+            <button type="button" onclick="closeQuickModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer">Close</button>
+          </div>
+        </div>
+      `, true);
+    }
+
     function confirmDeleteCaller(callerId) {
       const c = state.callers.find(x => x.id === callerId);
       if (!c) return;
-      openConfirmModal('Delete Caller?', `Remove ${c.name} (${c.empCode}) permanently from the portal?`, () => {
+      openConfirmModal('Delete Caller?', `Move ${c.name} (${c.empCode}) to Recently Deleted? You can undo or restore anytime.`, () => {
+        const archived = archiveDeletedCallers([c]);
+        const trashId = archived[0]?.trashId;
         state.callers = state.callers.filter(x => x.id !== callerId);
         logAudit(`Deleted caller ${c.name} (${c.empCode}).`);
-        showToast('Caller deleted.', 'info');
         renderApp();
         dbDeleteCaller(callerId);
+        showUndoToast(`Deleted ${c.name} (${c.empCode}).`, () => {
+          if (trashId) restoreDeletedCaller(trashId, false);
+        });
       });
     }
 
     function confirmClearAllCallers() {
-      openConfirmModal('Clear All Callers?', 'This will remove all caller records. Manager users will remain intact.', () => {
+      openConfirmModal('Clear All Callers?', 'This will clear all active caller records (recently deleted backup of up to 50 callers is saved in Restore Deleted). Manager users will remain intact.', () => {
+        archiveDeletedCallers(state.callers);
         state.callers = [];
         logAudit('Cleared all caller records.');
         showToast('All caller records cleared.', 'info');
@@ -5210,7 +5365,7 @@
               <button type="button" onclick="downloadInsuranceImportSample()" class="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer">Download Sample CSV</button>
             </div>
             <div class="font-mono text-[11px] text-slate-600">Emp Code, First Name, Last Name, Gender, DOB, DOJ, Date of Resignation, Insurance Status</div>
-            <div class="text-[11px] text-slate-500">Existing <strong>Emp Code</strong> update ho jayenge; naye Emp Code checkbox tick hone par add ho jayenge. Excel se copy-paste bhi kar sakte hain.</div>
+            <div class="text-[11px] text-slate-500">Existing <strong>Emp Code</strong> records will be updated; new Emp Codes will be added if the checkbox below is checked. You can also copy-paste directly from Excel.</div>
           </div>
 
           <div>
