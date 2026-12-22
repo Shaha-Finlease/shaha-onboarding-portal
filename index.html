@@ -250,37 +250,37 @@
     <!-- Mobile Sidebar Backdrop -->
     <div id="mobile-sidebar-backdrop" onclick="closeMobileSidebar()" class="hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden"></div>
 
-    <!-- Left Clean White Sidebar -->
-    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-white text-slate-700 flex flex-col transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 shrink-0 border-r border-slate-200/80">
+    <!-- Left Executive Dark Navy Sidebar -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-[#0B1221] text-slate-300 flex flex-col transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 shrink-0 border-r border-slate-800/80">
       <!-- Top Brand Logo Header -->
-      <div class="px-5 pt-5 pb-4 border-b border-slate-100 flex items-center justify-between">
+      <div class="px-5 pt-5 pb-4 border-b border-white/10 flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-xs shadow-sm shadow-blue-600/25 shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-xs shadow-md shadow-blue-600/30 shrink-0">
             SF
           </div>
           <div>
-            <div class="text-sm font-extrabold text-slate-900 leading-tight tracking-tight">SHAHA FINLEASE</div>
+            <div class="text-sm font-extrabold text-white leading-tight tracking-tight">SHAHA FINLEASE</div>
             <div class="text-[11px] font-medium text-slate-400">HRMS Portal</div>
           </div>
         </div>
-        <button type="button" onclick="closeMobileSidebar()" class="lg:hidden text-slate-400 hover:text-slate-700 text-lg leading-none px-1 cursor-pointer">&times;</button>
+        <button type="button" onclick="closeMobileSidebar()" class="lg:hidden text-slate-400 hover:text-white text-lg leading-none px-1 cursor-pointer">&times;</button>
       </div>
 
       <!-- Workspace Navigation -->
       <div class="flex-1 overflow-y-auto px-3 py-4 space-y-4">
         <div>
-          <div class="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Workspace</div>
+          <div class="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">Workspace</div>
           <nav id="sidebar-nav-items" class="space-y-1"></nav>
         </div>
       </div>
 
       <!-- Sidebar Footer: Logged-in User -->
-      <div class="p-3 border-t border-slate-100 bg-white">
-        <div class="flex items-center gap-2.5 px-2 py-1">
-          <div id="nav-avatar" class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200/70 text-blue-700 flex items-center justify-center text-xs font-bold shrink-0">U</div>
+      <div class="p-3 border-t border-white/10 bg-[#080E1A]">
+        <div class="flex items-center gap-2.5 px-2 py-1.5">
+          <div id="nav-avatar" class="w-8 h-8 rounded-full bg-blue-600/25 border border-blue-400/30 text-blue-300 flex items-center justify-center text-xs font-bold shrink-0">U</div>
           <div class="min-w-0 flex-1">
-            <div id="nav-user-name" class="text-xs font-bold text-slate-900 truncate"></div>
-            <div id="nav-user-meta" class="text-[10px] text-slate-500 truncate"></div>
+            <div id="nav-user-name" class="text-xs font-bold text-white truncate"></div>
+            <div id="nav-user-meta" class="text-[10px] text-slate-400 truncate"></div>
           </div>
           <span id="nav-role-badge" class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded"></span>
         </div>
@@ -299,8 +299,12 @@
             </button>
             <div>
               <div id="nav-subtitle" class="text-[11px] font-medium text-slate-400"></div>
-              <div class="flex items-baseline gap-3 flex-wrap">
+              <div class="flex items-center gap-2.5 flex-wrap">
                 <h1 id="page-title" class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Dashboard</h1>
+                <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[10px] font-bold text-emerald-700">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live
+                </span>
+                <span class="text-slate-300 hidden sm:inline">|</span>
                 <span id="page-date" class="text-xs text-slate-400 hidden sm:inline"></span>
               </div>
             </div>
@@ -311,7 +315,8 @@
               <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
               </svg>
-              <input id="header-global-search" type="text" oninput="updateHeaderSearchFilter(this.value, this.selectionStart)" placeholder="Search callers, records, or processes..." class="w-60 xl:w-64 rounded-xl border border-slate-200 bg-slate-50/80 pl-8 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+              <input id="header-global-search" type="text" oninput="updateHeaderSearchFilter(this.value, this.selectionStart)" placeholder="Search callers, records, or processes..." class="w-64 xl:w-80 rounded-xl border border-slate-200 bg-slate-50/80 pl-8 pr-16 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+              <kbd class="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">Ctrl K</kbd>
             </div>
             <div id="header-bell-wrap" class="relative"></div>
             <div id="header-actions" class="flex flex-wrap items-center gap-2"></div>
@@ -319,7 +324,7 @@
         </div>
       </header>
 
-      <main id="main-content" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-7 py-6 space-y-5"></main>
+      <main id="main-content" class="flex-1 w-full px-4 sm:px-6 lg:px-7 py-5 space-y-5"></main>
     </div>
   </div>
 
@@ -1201,22 +1206,22 @@
         return `
           <button type="button" onclick="switchTab('${item.id}')" class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition cursor-pointer ${
             isActive
-              ? 'bg-blue-50/90 text-blue-600 font-semibold'
-              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              ? 'bg-white/10 text-white font-semibold border border-white/10 shadow-xs'
+              : 'text-slate-400 hover:bg-white/5 hover:text-slate-100 border border-transparent'
           }">
             <span class="flex items-center gap-2.5 min-w-0">
-              <span class="${isActive ? 'text-blue-600' : 'text-slate-400'}">${sidebarIcon(item.icon)}</span>
+              <span class="${isActive ? 'text-blue-400' : 'text-slate-400'}">${sidebarIcon(item.icon)}</span>
               <span class="truncate">${item.label}</span>
             </span>
-            ${item.badge ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full ${item.badgeCls || (isActive ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600')}">${item.badge}</span>` : ''}
+            ${item.badge ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full ${item.badgeCls || (isActive ? 'bg-blue-500/25 text-blue-200' : 'bg-white/10 text-slate-300')}">${item.badge}</span>` : ''}
           </button>
         `;
       }).join('');
 
       const logoutButton = `
-        <div class="pt-2 mt-2 border-t border-slate-100">
-          <button type="button" onclick="logoutToLogin()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer">
-            <span class="text-rose-500">${sidebarIcon('logout')}</span>
+        <div class="pt-3 mt-3 border-t border-white/10">
+          <button type="button" onclick="logoutToLogin()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition cursor-pointer">
+            <span class="text-rose-400">${sidebarIcon('logout')}</span>
             <span>Logout</span>
           </button>
         </div>
@@ -1224,6 +1229,17 @@
 
       document.getElementById('sidebar-nav-items').innerHTML = navButtons + logoutButton;
     }
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        const searchEl = document.getElementById('header-global-search');
+        if (searchEl && !document.getElementById('app-shell').classList.contains('hidden')) {
+          e.preventDefault();
+          searchEl.focus();
+          searchEl.select();
+        }
+      }
+    });
 
     // ===================== 90-DAY MILESTONE NOTIFICATION SYSTEM =====================
     function getScopedDueCallers(user) {
@@ -1471,7 +1487,7 @@
         const insPendingCount = team.filter(c => getCallerMeta(c).isActive && c.insuranceStatus === 'Pending').length;
         const exitedCount = team.filter(c => getCallerMeta(c).isExited).length;
 
-        badge.className = 'px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-blue-50 text-blue-700 border border-blue-200/70';
+        badge.className = 'px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-blue-500/20 text-blue-300 border border-blue-400/25';
         badge.textContent = 'MGR';
         avatar.textContent = (user.name || 'M').slice(0, 2).toUpperCase();
         userName.textContent = user.name;
@@ -1489,12 +1505,12 @@
         session.tab = activeMgrTab;
 
         renderSidebarItems([
-          { id: 'dashboard', label: 'Dashboard', icon: 'home', badge: activeTeamCount, badgeCls: 'bg-amber-100 text-amber-700' },
-          { id: 'myteam', label: 'My Team', icon: 'users', badge: activeTeamCount, badgeCls: 'bg-blue-100 text-blue-700' },
-          { id: 'reviews', label: '90-Day Reviews', icon: 'check', badge: dueCount, badgeCls: 'bg-rose-100 text-rose-700' },
-          { id: 'letters', label: 'Confirmation Letters', icon: 'doc', badge: confirmedCount, badgeCls: 'bg-emerald-100 text-emerald-700' },
-          { id: 'team_insurance', label: 'Team Insurance', icon: 'shield', badge: insPendingCount, badgeCls: 'bg-rose-100 text-rose-700' },
-          { id: 'exited', label: 'Left / Exited Team', icon: 'book', badge: exitedCount, badgeCls: 'bg-slate-100 text-slate-600' }
+          { id: 'dashboard', label: 'Dashboard', icon: 'home', badge: activeTeamCount, badgeCls: 'bg-blue-500/25 text-blue-200' },
+          { id: 'myteam', label: 'My Team', icon: 'users', badge: activeTeamCount, badgeCls: 'bg-white/10 text-slate-200' },
+          { id: 'reviews', label: '90-Day Reviews', icon: 'check', badge: dueCount, badgeCls: 'bg-rose-500 text-white' },
+          { id: 'letters', label: 'Confirmation Letters', icon: 'doc', badge: confirmedCount, badgeCls: 'bg-emerald-500/25 text-emerald-200' },
+          { id: 'team_insurance', label: 'Team Insurance', icon: 'shield', badge: insPendingCount, badgeCls: 'bg-rose-500 text-white' },
+          { id: 'exited', label: 'Left / Exited Team', icon: 'book', badge: exitedCount, badgeCls: 'bg-white/10 text-slate-300' }
         ], activeMgrTab);
 
         const btns = [];
@@ -1522,17 +1538,17 @@
         const insPending = state.callers.filter(c => getCallerMeta(c).isActive && c.insuranceStatus === 'Pending').length;
         const disabledMgrs = getManagers().filter(m => !m.active).length;
 
-        badge.className = 'px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70';
+        badge.className = 'px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/25';
         badge.textContent = 'HR';
         avatar.textContent = (user.name || 'HR').slice(0, 2).toUpperCase();
         userName.textContent = user.name;
         userMeta.textContent = `HR Master Control`;
 
         renderSidebarItems([
-          { id: 'dashboard', label: 'Dashboard', icon: 'home', badge: state.callers.length, badgeCls: 'bg-amber-100 text-amber-700' },
-          { id: 'approvals', label: 'Approvals & Letters', icon: 'check', badge: pendingCount, badgeCls: 'bg-amber-100 text-amber-700' },
-          { id: 'insurance', label: 'Insurance Desk', icon: 'shield', badge: insPending, badgeCls: 'bg-rose-100 text-rose-700' },
-          { id: 'managers', label: 'Managers & Access', icon: 'key', badge: disabledMgrs, badgeCls: 'bg-slate-100 text-slate-600' },
+          { id: 'dashboard', label: 'Dashboard', icon: 'home', badge: state.callers.length, badgeCls: 'bg-blue-500/25 text-blue-200' },
+          { id: 'approvals', label: 'Approvals & Letters', icon: 'check', badge: pendingCount, badgeCls: 'bg-amber-500 text-white' },
+          { id: 'insurance', label: 'Insurance Desk', icon: 'shield', badge: insPending, badgeCls: 'bg-rose-500 text-white' },
+          { id: 'managers', label: 'Managers & Access', icon: 'key', badge: disabledMgrs, badgeCls: 'bg-white/10 text-slate-300' },
           { id: 'settings', label: 'HR Settings & DB', icon: 'db' }
         ], session.tab);
 
@@ -1600,34 +1616,41 @@
       `;
     }
 
-    function kpiCard(label, value, sub, accent = 'indigo', chipText = '') {
+    function kpiCard(label, value, sub, accent = 'indigo', chipText = '', visualType = '') {
       const chips = {
-        indigo: 'bg-purple-50 text-purple-600',
-        emerald: 'bg-emerald-50 text-emerald-600',
-        amber: 'bg-amber-50 text-amber-600',
-        rose: 'bg-rose-50 text-rose-500',
-        blue: 'bg-blue-50 text-blue-600',
-        slate: 'bg-slate-100 text-slate-500'
+        indigo: 'bg-purple-50 text-purple-600 border border-purple-200/60',
+        emerald: 'bg-emerald-50 text-emerald-700 border border-emerald-200/60',
+        amber: 'bg-amber-50 text-amber-700 border border-amber-200/60',
+        rose: 'bg-rose-50 text-rose-600 border border-rose-200/60',
+        blue: 'bg-blue-50 text-blue-600 border border-blue-200/60',
+        slate: 'bg-slate-100 text-slate-600 border border-slate-200/70'
       };
-      const bars = {
-        indigo: 'bg-indigo-500',
-        emerald: 'bg-emerald-500',
-        amber: 'bg-amber-500',
-        rose: 'bg-rose-500',
-        blue: 'bg-blue-600',
-        slate: 'bg-slate-400'
+      const microVisuals = {
+        sparkline: `<svg class="w-11 h-5 shrink-0" viewBox="0 0 44 20" fill="none"><path d="M2 16 L11 11 L19 13 L29 5 L42 2" stroke="#6366F1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        bars: `<svg class="w-9 h-6 shrink-0" viewBox="0 0 36 24" fill="none"><rect x="2" y="14" width="4" height="8" rx="1.5" fill="#93C5FD"/><rect x="9" y="9" width="4" height="13" rx="1.5" fill="#60A5FA"/><rect x="16" y="11" width="4" height="11" rx="1.5" fill="#3B82F6"/><rect x="23" y="5" width="4" height="17" rx="1.5" fill="#2563EB"/><rect x="30" y="2" width="4" height="20" rx="1.5" fill="#1D4ED8"/></svg>`,
+        ring: `<svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#FECDD3" stroke-width="3"/><path d="M12 3a9 9 0 0 1 8.5 6" stroke="#F43F5E" stroke-width="3" stroke-linecap="round"/></svg>`,
+        shield: `<span class="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200/70 text-emerald-600 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></span>`,
+        calendar: `<span class="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200/70 text-amber-600 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></span>`,
+        exit: `<span class="w-7 h-7 rounded-lg bg-slate-100 border border-slate-200/70 text-slate-500 flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></span>`
       };
+      const defaultVisual = microVisuals[visualType] || (
+        accent === 'indigo' ? microVisuals.sparkline
+          : (accent === 'blue' ? microVisuals.bars
+            : (accent === 'rose' ? microVisuals.ring
+              : (accent === 'emerald' ? microVisuals.shield
+                : (accent === 'amber' ? microVisuals.calendar : microVisuals.exit))))
+      );
       return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs hover:border-slate-300 transition">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs hover:border-slate-300 transition flex flex-col justify-between gap-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-medium text-slate-600 truncate">${label}</span>
-            ${chipText ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${chips[accent] || chips.slate}">${escapeHTML(chipText)}</span>` : ''}
+            <span class="text-xs font-semibold text-slate-600 truncate">${label}</span>
+            ${chipText ? `<span class="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider ${chips[accent] || chips.slate}">${escapeHTML(chipText)}</span>` : ''}
           </div>
-          <div class="flex items-center justify-between gap-2 mt-2.5">
-            <div class="text-2xl font-extrabold text-slate-900 tracking-tight leading-none">${value}</div>
-            <span class="w-9 h-1.5 rounded-full ${bars[accent] || bars.slate} shrink-0"></span>
+          <div class="text-2xl font-extrabold text-slate-900 tracking-tight leading-none tabular-nums">${value}</div>
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <span class="text-[11px] text-slate-400 truncate">${sub}</span>
+            ${defaultVisual}
           </div>
-          <div class="text-[11px] text-slate-400 mt-2 truncate">${sub}</div>
         </div>
       `;
     }
@@ -1699,28 +1722,46 @@
     }
 
     function renderProcessBreakdownCard(activeList, title = 'Department / Process Headcount', sub = 'Active caller distribution across processes') {
-      const processes = ['Collection Manager', 'Executive - Customer relation'];
+      const processes = [
+        {
+          name: 'Collection Manager',
+          iconBg: 'bg-indigo-50 text-indigo-600 border-indigo-200/70',
+          barColor: 'bg-indigo-600',
+          iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1m-6 4h1m4 0h1"/>'
+        },
+        {
+          name: 'Executive - Customer relation',
+          iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70',
+          barColor: 'bg-emerald-500',
+          iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>'
+        }
+      ];
       return `
-        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 space-y-4">
-          <div class="flex items-center justify-between">
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 flex flex-col justify-between gap-4 h-full">
+          <div class="flex items-start justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-slate-900">${escapeHTML(title)}</h3>
-              <p class="text-xs text-slate-500">${escapeHTML(sub)}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(sub)}</p>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">${activeList.length} Active</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200/70 text-blue-700 text-[11px] font-bold shrink-0">${activeList.length} Active</span>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-3 my-auto">
             ${processes.map(proc => {
-              const count = activeList.filter(c => c.process === proc).length;
+              const count = activeList.filter(c => c.process === proc.name).length;
               const pct = activeList.length ? Math.round((count / activeList.length) * 100) : 0;
               return `
-                <div class="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
-                  <div class="flex items-center justify-between text-xs">
-                    <span class="font-semibold text-slate-700">${escapeHTML(proc)}</span>
-                    <span class="font-bold text-slate-900">${count} <span class="text-slate-400 font-medium">(${pct}%)</span></span>
+                <div class="rounded-xl border border-slate-200/70 bg-slate-50/40 p-3.5 flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${proc.iconBg}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${proc.iconPath}</svg>
                   </div>
-                  <div class="h-2 w-full bg-slate-200/70 rounded-full overflow-hidden">
-                    <div class="h-2 rounded-full bg-blue-600" style="width:${pct}%"></div>
+                  <div class="flex-1 min-w-0 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                      <span class="font-semibold text-slate-800 truncate">${escapeHTML(proc.name)}</span>
+                      <span class="font-bold text-slate-900 shrink-0">${count} callers <span class="text-slate-400 font-medium">(${pct}%)</span></span>
+                    </div>
+                    <div class="h-2 w-full bg-slate-200/80 rounded-full overflow-hidden">
+                      <div class="h-2 rounded-full ${proc.barColor} transition-all" style="width:${pct}%"></div>
+                    </div>
                   </div>
                 </div>
               `;
@@ -1742,15 +1783,22 @@
 
       return `
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          ${kpiCard('Active Team', activeTeam.length, `of ${team.length} total`, 'indigo', 'live')}
-          ${kpiCard('New Joinees', newJoinees, '≤ 15 days joined', 'blue', 'new')}
-          ${kpiCard('90 Days Due', due90, 'Ready for review', 'rose', due90 ? 'due' : 'clear')}
-          ${kpiCard('Confirmed', confirmed, 'Permanent callers', 'emerald', 'done')}
-          ${kpiCard('Extended (+30d)', extended, '120-day probation', 'amber', 'extended')}
-          ${kpiCard('Exited / Left', exited, 'Resigned / Absconding', 'slate', 'archived')}
+          ${kpiCard('Active Team', activeTeam.length, `of ${team.length} total`, 'indigo', 'live', 'sparkline')}
+          ${kpiCard('New Joinees', newJoinees, '≤ 15 days joined', 'blue', 'recent', 'bars')}
+          ${kpiCard('90 Days Due', due90, 'Ready for review', 'rose', due90 ? 'due' : 'clear', 'ring')}
+          ${kpiCard('Confirmed', confirmed, 'Permanent callers', 'emerald', 'confirmed', 'shield')}
+          ${kpiCard('Extended', extended, '120-day probation (+30d)', 'amber', 'extended', 'calendar')}
+          ${kpiCard('Exited / Left', exited, 'Resigned / Absconding', 'slate', 'archived', 'exit')}
         </div>
 
-        ${renderMonthlySummaryBar(team, `${user.branch} Branch`)}
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+          <div class="xl:col-span-7">
+            ${renderMonthlySummaryBar(team, `${user.branch} Branch`)}
+          </div>
+          <div class="xl:col-span-5">
+            ${renderProcessBreakdownCard(activeTeam, 'Team Process Split', `Active callers in ${user.branch} branch`)}
+          </div>
+        </div>
       `;
     }
 
@@ -2361,22 +2409,28 @@
       const confirmed = all.filter(c => c.status === 'Confirmed').length;
       const extended = all.filter(c => c.status === 'Extended (+30d)').length;
       const exited = all.filter(c => getCallerMeta(c).isExited).length;
+      const trackerList = uiFilter.managerId !== 'all' ? all.filter(c => c.managerId === uiFilter.managerId) : all;
+      const trackerScope = uiFilter.managerId !== 'all' ? getManagerById(uiFilter.managerId).name : 'Company-Wide';
 
       return `
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          ${kpiCard('Active Callers', active.length, `of ${all.length} total records`, 'indigo', 'live')}
-          ${kpiCard('New Joinees', newJoinees, 'Joined ≤ 15 days ago', 'blue', 'recent')}
-          ${kpiCard('90 Days Due', due90, '90+ days completed', 'rose', due90 ? 'due' : 'clear')}
-          ${kpiCard('Confirmed', confirmed, 'Permanent callers', 'emerald', 'active')}
-          ${kpiCard('Extended (+30d)', extended, '120-day probation', 'amber', 'extended')}
-          ${kpiCard('Exited / Left', exited, 'Resigned / Absconding', 'slate', 'archived')}
+          ${kpiCard('Active Callers', active.length, `of ${all.length} total records`, 'indigo', 'live', 'sparkline')}
+          ${kpiCard('New Joinees', newJoinees, 'Joined ≤ 15 days ago', 'blue', 'recent', 'bars')}
+          ${kpiCard('90 Days Due', due90, '90+ days completed', 'rose', due90 ? 'due' : 'clear', 'ring')}
+          ${kpiCard('Confirmed', confirmed, 'Permanent callers', 'emerald', 'confirmed', 'shield')}
+          ${kpiCard('Extended', extended, '120-day probation (+30d)', 'amber', 'extended', 'calendar')}
+          ${kpiCard('Exited / Left', exited, 'Resigned / Absconding', 'slate', 'archived', 'exit')}
         </div>
 
-        ${renderMonthlySummaryBar(uiFilter.managerId !== 'all' ? all.filter(c => c.managerId === uiFilter.managerId) : all, uiFilter.managerId !== 'all' ? getManagerById(uiFilter.managerId).name : 'Company-Wide')}
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+          <div class="xl:col-span-7">
+            ${renderMonthlySummaryBar(trackerList, trackerScope)}
+          </div>
+          <div class="xl:col-span-5">
+            ${renderProcessBreakdownCard(active)}
+          </div>
+        </div>
 
-        ${renderProcessBreakdownCard(active)}
-
-        ${renderFilterBar(true)}
         ${renderCallersTable(all, 'hr', getUserPermissions(session.user))}
       `;
     }
@@ -2674,11 +2728,18 @@
 
     function formatMonthLabel(ym) {
       if (!ym || ym === 'all') return 'All Months';
+      if (ym === 'last6') return 'Last 6 Months';
       const parts = String(ym).split('-');
       if (parts.length !== 2) return ym;
       const d = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
       if (isNaN(d.getTime())) return ym;
       return d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+    }
+
+    function getLast6MonthSet() {
+      const set = new Set();
+      for (let i = -5; i <= 0; i++) set.add(getOffsetMonthYM(i));
+      return set;
     }
 
     function getAvailableMonths(list) {
@@ -2699,6 +2760,13 @@
         const confirmed = list.filter(c => c.status === 'Confirmed').length;
         return { joined, left, net: joined - left, confirmed };
       }
+      if (target === 'last6') {
+        const mSet = getLast6MonthSet();
+        const joined = list.filter(c => mSet.has((c.joiningDate || '').slice(0, 7))).length;
+        const left = list.filter(c => getCallerMeta(c).isExited && mSet.has((c.exitDate || '').slice(0, 7))).length;
+        const confirmed = list.filter(c => c.status === 'Confirmed' && mSet.has((c.confirmationDate || '').slice(0, 7))).length;
+        return { joined, left, net: joined - left, confirmed };
+      }
       const joined = list.filter(c => (c.joiningDate || '').slice(0, 7) === target).length;
       const left = list.filter(c => getCallerMeta(c).isExited && ((c.exitDate || '').slice(0, 7) === target)).length;
       const confirmed = list.filter(c => c.status === 'Confirmed' && ((c.confirmationDate || '').slice(0, 7) === target)).length;
@@ -2707,7 +2775,7 @@
 
     function updateMonthFilter(val) {
       uiFilter.month = val || 'all';
-      if (uiFilter.month === 'all' && (uiFilter.status === 'joinedMonth' || uiFilter.status === 'leftMonth')) {
+      if ((uiFilter.month === 'all' || uiFilter.month === 'last6') && (uiFilter.status === 'joinedMonth' || uiFilter.status === 'leftMonth')) {
         uiFilter.status = 'all';
       }
       renderApp();
@@ -2736,7 +2804,7 @@
     }
 
     function renderMonthlyTrendSVG(list, selectedMonth) {
-      const targetYM = (!selectedMonth || selectedMonth === 'all') ? null : selectedMonth;
+      const targetYM = (!selectedMonth || selectedMonth === 'all' || selectedMonth === 'last6') ? null : selectedMonth;
       const buckets = [];
 
       if (targetYM) {
@@ -2749,62 +2817,88 @@
           const iso = `${yr}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
           const joined = list.filter(c => c.joiningDate === iso).length;
           const exited = list.filter(c => getCallerMeta(c).isExited && c.exitDate === iso).length;
-          const label = (day === 2 || day === 6 || day === 10 || day === 14 || day === 18 || day === 22 || day === 26 || day === 30)
-            ? `${String(day).padStart(2, '0')}/${yy}`
-            : '';
+          const showLbl = (day === 1 || day === 6 || day === 11 || day === 16 || day === 21 || day === 26 || day === daysInMonth);
+          const label = showLbl ? `${String(day).padStart(2, '0')}/${yy}` : '';
           buckets.push({ joined, exited, label });
         }
       } else {
-        for (let offset = -7; offset <= 0; offset++) {
+        const startOffset = selectedMonth === 'last6' ? -5 : -7;
+        for (let offset = startOffset; offset <= 0; offset++) {
           const ym = getOffsetMonthYM(offset);
           const stats = getMonthlyCounts(list, ym);
           buckets.push({ joined: stats.joined, exited: stats.left, label: formatMonthLabel(ym) });
         }
       }
 
-      const W = 900;
-      const H = 88;
-      const padL = 6;
-      const padR = 6;
-      const padT = 8;
-      const padB = 4;
+      const W = 620;
+      const H = 148;
+      const padL = 28;
+      const padR = 12;
+      const padT = 10;
+      const padB = 10;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
       const baseY = padT + plotH;
-      const maxVal = Math.max(1, ...buckets.map(b => Math.max(b.joined, b.exited)));
+      const rawMax = Math.max(1, ...buckets.map(b => Math.max(b.joined, b.exited)));
+      const yStep = Math.max(1, Math.ceil(rawMax / 3));
+      const maxVal = yStep * 3;
       const n = buckets.length;
 
       const joinPts = buckets.map((b, i) => ({
         x: padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW),
-        y: baseY - (b.joined / maxVal) * (plotH - 6)
+        y: baseY - (b.joined / maxVal) * plotH
       }));
       const exitPts = buckets.map((b, i) => ({
         x: padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW),
-        y: baseY - (b.exited / maxVal) * (plotH - 6)
+        y: baseY - (b.exited / maxVal) * plotH
       }));
 
       const joinLine = buildSmoothSvgPath(joinPts);
       const joinArea = `${joinLine} L ${joinPts[joinPts.length - 1].x.toFixed(1)} ${baseY.toFixed(1)} L ${joinPts[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`;
       const exitLine = buildSmoothSvgPath(exitPts);
-      const gradId = 'trendBlueGrad_' + Math.random().toString(36).slice(2, 7);
+      const exitArea = `${exitLine} L ${exitPts[exitPts.length - 1].x.toFixed(1)} ${baseY.toFixed(1)} L ${exitPts[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`;
+      const uid = Math.random().toString(36).slice(2, 7);
+
+      const gridLines = [0, 1, 2, 3].map(step => {
+        const val = step * yStep;
+        const y = (baseY - (val / maxVal) * plotH).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1" ${step > 0 ? 'stroke-dasharray="3 3"' : ''} />
+          <text x="${padL - 6}" y="${Number(y) + 3}" text-anchor="end" fill="#94A3B8" font-size="9" font-weight="600">${val}</text>
+        `;
+      }).join('');
+
+      const showDots = n <= 12;
+      const dotsHTML = showDots
+        ? joinPts.map((p, i) => `
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="#2563EB" stroke="#FFFFFF" stroke-width="1.5" />
+            <circle cx="${exitPts[i].x.toFixed(1)}" cy="${exitPts[i].y.toFixed(1)}" r="2.8" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.5" />
+          `).join('')
+        : '';
 
       const labelList = buckets.filter(b => b.label).map(b => b.label);
 
       return `
         <div class="pt-1">
-          <svg viewBox="0 0 ${W} ${H}" class="w-full h-20 sm:h-24 overflow-visible" preserveAspectRatio="none">
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-36 overflow-visible">
             <defs>
-              <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="jb_${uid}" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.22" />
                 <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.0" />
               </linearGradient>
+              <linearGradient id="eb_${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.14" />
+                <stop offset="100%" stop-color="#F43F5E" stop-opacity="0.0" />
+              </linearGradient>
             </defs>
-            <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="#E2E8F0" stroke-width="1" />
-            <path d="${joinArea}" fill="url(#${gradId})" />
-            <path d="${exitLine}" fill="none" stroke="#FDA4AF" stroke-width="1.8" stroke-linecap="round" />
-            <path d="${joinLine}" fill="none" stroke="#3B82F6" stroke-width="2.2" stroke-linecap="round" />
+            ${gridLines}
+            <path d="${joinArea}" fill="url(#jb_${uid})" />
+            <path d="${exitArea}" fill="url(#eb_${uid})" />
+            <path d="${exitLine}" fill="none" stroke="#F43F5E" stroke-width="1.8" stroke-linecap="round" />
+            <path d="${joinLine}" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" />
+            ${dotsHTML}
           </svg>
-          <div class="flex items-center justify-between text-[10px] font-medium text-slate-400 pt-1 px-1">
+          <div class="flex items-center justify-between text-[10px] font-medium text-slate-400 pt-1 pl-7 pr-2">
             ${labelList.map(lbl => `<span>${escapeHTML(lbl)}</span>`).join('')}
           </div>
         </div>
@@ -2817,97 +2911,97 @@
       const months = getAvailableMonths(list);
       const stats = getMonthlyCounts(list, selectedMonth);
       const thisMonthStats = getMonthlyCounts(list, thisMonthYM);
-      const monthLabel = selectedMonth === 'all' ? 'All Months (Overall)' : formatMonthLabel(selectedMonth);
+      const monthLabel = selectedMonth === 'all'
+        ? 'All Months (Overall)'
+        : (selectedMonth === 'last6' ? 'Last 6 Months' : formatMonthLabel(selectedMonth));
       const netPrefix = stats.net > 0 ? '+' : '';
       const netColors = stats.net > 0
         ? 'border-emerald-200/80 bg-emerald-50/55 text-emerald-700'
         : (stats.net < 0 ? 'border-rose-200/80 bg-rose-50/55 text-rose-700' : 'border-slate-200/80 bg-slate-50/70 text-slate-700');
 
-      const joinedClickStatus = selectedMonth === 'all' ? 'all' : 'joinedMonth';
-      const leftClickStatus = selectedMonth === 'all' ? 'exited' : 'leftMonth';
+      const joinedClickStatus = (selectedMonth === 'all' || selectedMonth === 'last6') ? 'all' : 'joinedMonth';
+      const leftClickStatus = (selectedMonth === 'all' || selectedMonth === 'last6') ? 'exited' : 'leftMonth';
+      const badgeLabel = selectedMonth === 'all'
+        ? 'Total'
+        : (selectedMonth === 'last6' ? '6 Months' : formatMonthLabel(selectedMonth));
 
       return `
-        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 space-y-4">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 space-y-4 h-full flex flex-col justify-between">
+          <div class="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3">
             <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-sm font-bold text-slate-900">Monthly Joining &amp; Exit Tracker</h3>
                 <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-bold uppercase tracking-wide">${escapeHTML(scopeLabel)}</span>
-                ${selectedMonth === 'all' ? `
-                  <button type="button" onclick="updateMonthFilter('${thisMonthYM}')" class="px-2.5 py-0.5 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">
-                    ${escapeHTML(formatMonthLabel(thisMonthYM))}: +${thisMonthStats.joined} Joined &bull; -${thisMonthStats.left} Left
-                  </button>
-                ` : ''}
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">
-                Showing <strong>${escapeHTML(monthLabel)}</strong> &mdash; select a month to inspect callers joined vs left.
+              <p class="text-[11px] text-slate-500 mt-0.5">
+                Showing <strong>${escapeHTML(monthLabel)}</strong> &bull; ${escapeHTML(formatMonthLabel(thisMonthYM))}: <strong class="text-blue-600">+${thisMonthStats.joined} Joined</strong> &bull; <strong class="text-rose-600">-${thisMonthStats.left} Left</strong>
               </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              <div class="bg-slate-100 p-1 rounded-xl inline-flex items-center gap-1">
-                <button type="button" onclick="updateMonthFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  selectedMonth === 'all' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <div class="bg-slate-100 p-1 rounded-xl inline-flex items-center gap-0.5 whitespace-nowrap">
+                <button type="button" onclick="updateMonthFilter('all')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
+                  selectedMonth === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }">All Months</button>
-                <button type="button" onclick="updateMonthFilter('${thisMonthYM}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                <button type="button" onclick="updateMonthFilter('${thisMonthYM}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
                   selectedMonth === thisMonthYM ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }">This Month</button>
+                <button type="button" onclick="updateMonthFilter('last6')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
+                  selectedMonth === 'last6' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }">Last 6 Months</button>
               </div>
 
-              <select aria-label="Filter by Month" onchange="updateMonthFilter(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
+              <select aria-label="Filter by Month" onchange="updateMonthFilter(this.value)" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
                 <option value="all" ${selectedMonth === 'all' ? 'selected' : ''}>All Months</option>
+                <option value="last6" ${selectedMonth === 'last6' ? 'selected' : ''}>Last 6 Months</option>
                 ${months.map(m => `<option value="${m}" ${selectedMonth === m ? 'selected' : ''}>${escapeHTML(formatMonthLabel(m))}</option>`).join('')}
               </select>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <button type="button" onclick="quickSelectMonthlyMetric('${selectedMonth}', '${joinedClickStatus}')" class="text-left rounded-xl border p-3.5 transition cursor-pointer ${
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button type="button" onclick="quickSelectMonthlyMetric('${selectedMonth}', '${joinedClickStatus}')" class="text-left rounded-xl border p-3 transition cursor-pointer ${
               uiFilter.status === 'joinedMonth'
                 ? 'border-blue-500 ring-2 ring-blue-100 bg-blue-50/80'
                 : 'border-blue-200/80 bg-blue-50/45 hover:bg-blue-50/75'
             }">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-blue-700">Joined</span>
-                <span class="px-2 py-0.5 rounded-md bg-white text-blue-700 text-[10px] font-bold border border-blue-100">${selectedMonth === 'all' ? 'Total' : escapeHTML(formatMonthLabel(selectedMonth))}</span>
+                <span class="text-[10px] font-bold uppercase tracking-wide text-blue-700">Joined</span>
+                <span class="px-1.5 py-0.5 rounded bg-white text-blue-700 text-[9px] font-bold border border-blue-100">${escapeHTML(badgeLabel)}</span>
               </div>
-              <div class="text-2xl font-extrabold text-slate-900 mt-1.5">+${stats.joined}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Click to view joined callers</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">+${stats.joined}</div>
             </button>
 
-            <button type="button" onclick="quickSelectMonthlyMetric('${selectedMonth}', '${leftClickStatus}')" class="text-left rounded-xl border p-3.5 transition cursor-pointer ${
-              uiFilter.status === 'leftMonth' || (selectedMonth === 'all' && uiFilter.status === 'exited')
+            <button type="button" onclick="quickSelectMonthlyMetric('${selectedMonth}', '${leftClickStatus}')" class="text-left rounded-xl border p-3 transition cursor-pointer ${
+              uiFilter.status === 'leftMonth' || ((selectedMonth === 'all' || selectedMonth === 'last6') && uiFilter.status === 'exited')
                 ? 'border-rose-500 ring-2 ring-rose-100 bg-rose-50/80'
                 : 'border-rose-200/80 bg-rose-50/45 hover:bg-rose-50/75'
             }">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-rose-700">Left / Exited</span>
-                <span class="px-2 py-0.5 rounded-md bg-white text-rose-700 text-[10px] font-bold border border-rose-100">${selectedMonth === 'all' ? 'Total' : escapeHTML(formatMonthLabel(selectedMonth))}</span>
+                <span class="text-[10px] font-bold uppercase tracking-wide text-rose-700">Left/Exited</span>
+                <span class="px-1.5 py-0.5 rounded bg-white text-rose-700 text-[9px] font-bold border border-rose-100">${escapeHTML(badgeLabel)}</span>
               </div>
-              <div class="text-2xl font-extrabold text-slate-900 mt-1.5">-${stats.left}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Click to view exited callers</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">-${stats.left}</div>
             </button>
 
-            <div class="rounded-xl border p-3.5 ${netColors}">
+            <div class="rounded-xl border p-3 ${netColors}">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-bold uppercase tracking-wide">Net Change</span>
-                <span class="px-2 py-0.5 rounded-md bg-white/90 text-[10px] font-bold">Joined &minus; Left</span>
+                <span class="text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">Net Change</span>
+                <span class="px-1.5 py-0.5 rounded bg-white/90 text-[9px] font-bold whitespace-nowrap">Joined &minus; Left</span>
               </div>
-              <div class="text-2xl font-extrabold text-slate-900 mt-1.5">${netPrefix}${stats.net}</div>
-              <div class="text-[11px] opacity-80 mt-0.5">${selectedMonth === 'all' ? 'Overall active balance' : 'Monthly headcount delta'}</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">${netPrefix}${stats.net}</div>
             </div>
 
-            <button type="button" onclick="quickSelectMonthlyMetric('${selectedMonth}', 'confirmed')" class="text-left rounded-xl border p-3.5 transition cursor-pointer ${
+            <button type="button" onclick="quickSelectMonthlyMetric('${selectedMonth}', 'confirmed')" class="text-left rounded-xl border p-3 transition cursor-pointer ${
               uiFilter.status === 'confirmed'
                 ? 'border-emerald-500 ring-2 ring-emerald-100 bg-emerald-50/80'
                 : 'border-emerald-200/80 bg-emerald-50/45 hover:bg-emerald-50/75'
             }">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Confirmed</span>
-                <span class="px-2 py-0.5 rounded-md bg-white text-emerald-700 text-[10px] font-bold border border-emerald-100">${selectedMonth === 'all' ? 'Total' : escapeHTML(formatMonthLabel(selectedMonth))}</span>
+                <span class="text-[10px] font-bold uppercase tracking-wide text-emerald-700">Confirmed</span>
+                <span class="px-1.5 py-0.5 rounded bg-white text-emerald-700 text-[9px] font-bold border border-emerald-100">${escapeHTML(badgeLabel)}</span>
               </div>
-              <div class="text-2xl font-extrabold text-slate-900 mt-1.5">${stats.confirmed}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Click to view confirmed</div>
+              <div class="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">${stats.confirmed}</div>
             </button>
           </div>
 
@@ -3000,16 +3094,28 @@
     function applyFilters(list) {
       const m = uiFilter.month || 'all';
       const proc = uiFilter.process || 'all';
+      const last6Set = m === 'last6' ? getLast6MonthSet() : null;
       return list.filter(c => {
         const meta = getCallerMeta(c);
         if (session.user?.role === 'hr' && uiFilter.managerId !== 'all' && c.managerId !== uiFilter.managerId) return false;
-        if (session.user?.role === 'manager' && session.tab === 'myteam' && proc !== 'all' && c.process !== proc) return false;
+        if (proc !== 'all' && c.process !== proc) return false;
         if (uiFilter.search) {
           const q = uiFilter.search.toLowerCase();
           const hay = `${c.name} ${c.empCode} ${c.branch} ${c.process}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
-        if (m !== 'all') {
+        if (last6Set) {
+          const joinedIn6 = last6Set.has((c.joiningDate || '').slice(0, 7));
+          const leftIn6 = meta.isExited && last6Set.has((c.exitDate || '').slice(0, 7));
+          const confIn6 = c.status === 'Confirmed' && last6Set.has((c.confirmationDate || '').slice(0, 7));
+          if (uiFilter.status === 'confirmed') {
+            if (!confIn6) return false;
+          } else if (uiFilter.status === 'exited') {
+            if (!leftIn6) return false;
+          } else if (!joinedIn6 && !leftIn6 && !confIn6) {
+            return false;
+          }
+        } else if (m !== 'all') {
           const joinedInM = (c.joiningDate || '').slice(0, 7) === m;
           const leftInM = meta.isExited && ((c.exitDate || '').slice(0, 7) === m);
           const confInM = c.status === 'Confirmed' && ((c.confirmationDate || '').slice(0, 7) === m);
@@ -3037,62 +3143,164 @@
       });
     }
 
+    function getCallerAvatarTone(name) {
+      const tones = [
+        'bg-blue-100 text-blue-700',
+        'bg-indigo-100 text-indigo-700',
+        'bg-emerald-100 text-emerald-700',
+        'bg-amber-100 text-amber-700',
+        'bg-rose-100 text-rose-700',
+        'bg-cyan-100 text-cyan-700'
+      ];
+      let hash = 0;
+      const s = String(name || 'C');
+      for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) % tones.length;
+      return tones[Math.abs(hash) % tones.length];
+    }
+
     function renderCallersTable(sourceList, mode, perms = {}) {
       const rows = applyFilters(sourceList);
       const isHR = mode === 'hr';
+      const managers = getManagers();
+      const selectedMonth = uiFilter.month || 'all';
+      const selectedProc = uiFilter.process || 'all';
+      const months = getAvailableMonths(sourceList);
+
+      const newCount = sourceList.filter(c => getCallerMeta(c).isNewJoinee).length;
+      const dueCount = sourceList.filter(c => getCallerMeta(c).isDue).length;
+      const confCount = sourceList.filter(c => c.status === 'Confirmed').length;
+      const extCount = sourceList.filter(c => c.status === 'Extended (+30d)').length;
+      const exitCount = sourceList.filter(c => getCallerMeta(c).isExited).length;
+
+      const filters = [
+        { id: 'all', label: `All (${sourceList.length})` },
+        ...(selectedMonth !== 'all' && selectedMonth !== 'last6' ? [
+          { id: 'joinedMonth', label: 'Joined in Month' },
+          { id: 'leftMonth', label: 'Left in Month' }
+        ] : []),
+        { id: 'new', label: `New Joinees (${newCount})` },
+        { id: 'due90', label: `90d Due (${dueCount})` },
+        ...(isHR ? [] : [{ id: 'pendingHR', label: 'Pending HR' }]),
+        { id: 'confirmed', label: `Confirmed (${confCount})` },
+        { id: 'extended', label: `Extended (+30d) (${extCount})` },
+        { id: 'exited', label: `Exited (${exitCount})` }
+      ];
+
       return `
-        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-900">Callers Directory (${rows.length})</h3>
-            <span class="text-[11px] text-slate-500">Auto 90/120-day probation tracking</span>
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
+          <!-- Integrated Directory Header + Controls -->
+          <div class="px-5 py-4 border-b border-slate-100 space-y-3">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-sm font-bold text-slate-900">Callers Directory (${rows.length})</h3>
+                <span class="hidden sm:inline-block text-[11px] text-slate-400">&bull; Auto 90/120-day probation tracking</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 sm:flex-initial">
+                  <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                  </svg>
+                  <input id="caller-search-input" type="text" value="${escapeHTML(uiFilter.search)}" oninput="updateSearchFilter(this.value, this.selectionStart)" placeholder="Search name, Emp Code, process..." class="w-full sm:w-56 rounded-xl border border-slate-200 bg-slate-50/70 pl-8 pr-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white" />
+                </div>
+
+                <select aria-label="Directory Month Filter" onchange="updateMonthFilter(this.value)" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-medium bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
+                  <option value="all" ${selectedMonth === 'all' ? 'selected' : ''}>All Months</option>
+                  <option value="last6" ${selectedMonth === 'last6' ? 'selected' : ''}>Last 6 Months</option>
+                  ${months.map(m => `<option value="${m}" ${selectedMonth === m ? 'selected' : ''}>${escapeHTML(formatMonthLabel(m))}</option>`).join('')}
+                </select>
+
+                ${isHR ? `
+                  <select aria-label="Filter by Manager" onchange="updateManagerFilter(this.value)" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-medium bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
+                    <option value="all" ${uiFilter.managerId === 'all' ? 'selected' : ''}>All Managers</option>
+                    ${managers.map(m => `<option value="${m.id}" ${uiFilter.managerId === m.id ? 'selected' : ''}>${escapeHTML(m.name)} (${escapeHTML(m.branch)})</option>`).join('')}
+                  </select>
+                ` : ''}
+
+                <select aria-label="Filter by Process Type" onchange="updateProcessFilter(this.value)" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-medium bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
+                  <option value="all" ${selectedProc === 'all' ? 'selected' : ''}>Process Type</option>
+                  <option value="Collection Manager" ${selectedProc === 'Collection Manager' ? 'selected' : ''}>Collection Manager</option>
+                  <option value="Executive - Customer relation" ${selectedProc === 'Executive - Customer relation' ? 'selected' : ''}>Executive - Customer relation</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Segmented Stage Tabs -->
+            <div class="bg-slate-100/80 p-1 rounded-xl flex flex-wrap gap-1 items-center">
+              ${filters.map(f => `
+                <button type="button" onclick="updateStatusFilter('${f.id}')" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                  uiFilter.status === f.id
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }">${escapeHTML(f.label)}</button>
+              `).join('')}
+              ${selectedMonth !== 'all' ? `
+                <button type="button" onclick="updateMonthFilter('all')" class="ml-auto px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">
+                  Clear (${escapeHTML(formatMonthLabel(selectedMonth))}) &times;
+                </button>
+              ` : ''}
+            </div>
           </div>
+
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[920px]">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[960px]">
               <thead>
-                <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
-                  <th class="py-3 px-4 whitespace-nowrap">Caller &amp; Emp Code</th>
-                  <th class="py-3 px-4 whitespace-nowrap">Joining &amp; Probation Progress</th>
+                <tr class="bg-slate-50/70 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <th class="py-3 px-5 whitespace-nowrap">Caller &amp; Emp Code</th>
+                  <th class="py-3 px-4 whitespace-nowrap">Joining &amp; Probation</th>
+                  <th class="py-3 px-4 whitespace-nowrap">Process &amp; Manager</th>
                   <th class="py-3 px-4 whitespace-nowrap">${isHR ? 'Monthly Salary' : 'Salary &amp; Insurance'}</th>
                   <th class="py-3 px-4 whitespace-nowrap">Status</th>
-                  <th class="py-3 px-4 text-right whitespace-nowrap">Actions</th>
+                  <th class="py-3 px-5 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${rows.length === 0 ? `
-                  <tr><td colspan="5" class="py-10 text-center text-xs text-slate-500">No callers match the selected filter.</td></tr>
+                  <tr><td colspan="6" class="py-12 text-center text-xs text-slate-500">No callers match the selected filter.</td></tr>
                 ` : rows.map(c => {
                   const meta = getCallerMeta(c);
                   const mgr = getManagerById(c.managerId);
+                  const initials = String(c.name || 'C').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'C';
+                  const avatarTone = getCallerAvatarTone(c.name);
                   const statusBadge = c.status === 'Confirmed'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : (c.status === 'Pending HR Approval' ? 'bg-amber-100 text-amber-800'
-                      : (c.status === 'Extended (+30d)' ? 'bg-purple-100 text-purple-800'
-                        : (meta.isExited ? 'bg-slate-200 text-slate-600' : 'bg-blue-100 text-blue-800')));
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                    : (c.status === 'Pending HR Approval' ? 'bg-amber-50 text-amber-700 border border-amber-200/70'
+                      : (c.status === 'Extended (+30d)' ? 'bg-purple-50 text-purple-700 border border-purple-200/70'
+                        : (meta.isExited ? 'bg-slate-100 text-slate-600 border border-slate-200' : (meta.isDue ? 'bg-rose-50 text-rose-700 border border-rose-200/70' : 'bg-blue-50 text-blue-700 border border-blue-200/70'))));
+                  const statusText = meta.isDue ? '90d Due' : c.status;
 
                   return `
-                    <tr class="hover:bg-slate-50/70 align-middle">
-                      <td class="py-3.5 px-4 whitespace-nowrap">
-                        <div class="flex items-center gap-1.5">
-                          <span class="font-bold text-slate-900">${escapeHTML(c.name)}</span>
-                          ${meta.isNewJoinee ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-blue-600 text-white">NEW JOINEE</span>` : ''}
-                        </div>
-                        <div class="text-[11px] text-slate-500 font-mono mt-0.5">${escapeHTML(c.empCode)}${c.dob ? ` &bull; DOB: ${formatDisplayDate(c.dob)}` : ''}</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">${escapeHTML(c.process)} &bull; ${escapeHTML(c.branch || mgr.branch)}${isHR ? ` &bull; Mgr: <strong>${escapeHTML(mgr.name)}</strong>` : ''}</div>
-                      </td>
-
-                      <td class="py-3.5 px-4 whitespace-nowrap">
-                        <div class="text-xs font-semibold text-slate-800">Joined: ${formatDisplayDate(c.joiningDate)}</div>
-                        <div class="text-[11px] text-slate-500">Target (${meta.targetDays}d): ${formatDisplayDate(meta.targetDate)}</div>
-                        <div class="mt-1.5 w-36 bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                          <div class="h-1.5 rounded-full ${meta.isDue ? 'bg-rose-500' : (meta.isConfirmed ? 'bg-emerald-500' : 'bg-blue-600')}" style="width:${meta.pct}%"></div>
-                        </div>
-                        <div class="text-[10px] font-semibold mt-1 ${meta.isDue ? 'text-rose-600' : 'text-slate-500'}">
-                          ${meta.days} / ${meta.targetDays} days ${meta.isDue ? '&bull; DUE NOW' : ''}
+                    <tr class="hover:bg-slate-50/70 align-middle transition">
+                      <td class="py-3.5 px-5 whitespace-nowrap">
+                        <div class="flex items-center gap-3">
+                          <span class="w-8 h-8 rounded-full ${avatarTone} flex items-center justify-center text-[11px] font-bold shrink-0">${escapeHTML(initials)}</span>
+                          <div>
+                            <div class="flex items-center gap-1.5">
+                              <span class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHTML(c.name)}</span>
+                              ${meta.isNewJoinee ? `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-blue-600 text-white">NEW</span>` : ''}
+                            </div>
+                            <div class="text-[11px] text-slate-400 font-mono">${escapeHTML(c.empCode)}${c.dob ? ` &bull; DOB: ${formatDisplayDate(c.dob)}` : ''}</div>
+                          </div>
                         </div>
                       </td>
 
                       <td class="py-3.5 px-4 whitespace-nowrap">
-                        <div class="text-xs font-bold text-slate-800">${formatINR(c.salary)}/mo</div>
+                        <div class="text-xs font-semibold ${meta.isDue ? 'text-rose-600' : 'text-slate-800'}">
+                          ${meta.isConfirmed ? 'Confirmed' : `${meta.days} / ${meta.targetDays} Days`}
+                          <span class="text-[10px] font-normal text-slate-400 ml-1">(${formatDisplayDate(c.joiningDate)})</span>
+                        </div>
+                        <div class="mt-1.5 w-32 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                          <div class="h-1.5 rounded-full ${meta.isDue ? 'bg-rose-500' : (meta.isConfirmed ? 'bg-emerald-500' : 'bg-blue-600')}" style="width:${meta.isConfirmed ? 100 : meta.pct}%"></div>
+                        </div>
+                      </td>
+
+                      <td class="py-3.5 px-4 whitespace-nowrap">
+                        <div class="text-xs font-semibold text-slate-800">${escapeHTML(c.process)}</div>
+                        <div class="text-[11px] text-slate-400">${escapeHTML(c.branch || mgr.branch)}${isHR ? ` &bull; ${escapeHTML(mgr.name)}` : ''}</div>
+                      </td>
+
+                      <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/70 text-xs font-bold text-emerald-700">${formatINR(c.salary)}</span>
                         ${!isHR ? `
                           <div class="mt-1 flex items-center gap-1.5">
                             ${renderInsuranceBadge(c.insuranceStatus, 'text-[10px]')}
@@ -3102,22 +3310,22 @@
                       </td>
 
                       <td class="py-3.5 px-4 whitespace-nowrap">
-                        <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${statusBadge}">${escapeHTML(c.status)}</span>
+                        <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${statusBadge}">${escapeHTML(statusText)}</span>
                         ${meta.isExited && c.exitDate ? `<div class="text-[10px] font-semibold text-rose-600 mt-1">Left: ${formatDisplayDate(c.exitDate)}</div>` : ''}
                       </td>
 
-                      <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                      <td class="py-3.5 px-5 text-right whitespace-nowrap">
                         <div class="inline-flex items-center justify-end gap-1.5">
                           ${(!isHR && perms.canSubmitReview && (c.status === 'Active Probation' || c.status === 'Extended (+30d)')) ? `
                             <button type="button" onclick="openManagerReviewModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold cursor-pointer">
                               Review &amp; Send to HR
                             </button>
                           ` : ''}
-                          ${(!isHR && c.status === 'Confirmed' && perms.canViewLetters) ? `
-                            <button type="button" onclick="openLetterModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Letter</button>
+                          ${(c.status === 'Confirmed' && (isHR || perms.canViewLetters)) ? `
+                            <button type="button" onclick="openLetterModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold cursor-pointer">Letter</button>
                           ` : ''}
                           ${(isHR || perms.canEditCaller) ? `
-                            <button type="button" onclick="openEditCallerModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer">Edit</button>
+                            <button type="button" onclick="openEditCallerModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer">Edit</button>
                           ` : ''}
                           ${isHR ? `
                             <button type="button" onclick="openTransferModal('${c.id}')" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">Transfer</button>
