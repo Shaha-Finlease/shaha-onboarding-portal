@@ -6,8 +6,9 @@
   <title>SHAHA FINLEASE PVT LTD — Corporate Onboarding &amp; Confirmation Portal</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS SDK v2 -->
+  <!-- Supabase JS SDK v2 (with backup CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>if (!window.supabase) document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');</script>
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -556,8 +557,8 @@
     // Option B: Configure directly inside HR Portal -> HR Settings & Database.
     // =========================================================================
     const SUPABASE_CONFIG = {
-      url: '',
-      anonKey: ''
+ 	url: '',
+ 	anonKey: ''
     };
 
     const STORAGE_KEY = 'shaha_finlease_corp_v2';
@@ -654,14 +655,19 @@
 
     function initSupabaseClient() {
       const cfg = getEffectiveSupabaseConfig();
-      if (cfg.url && cfg.anonKey && window.supabase && typeof window.supabase.createClient === 'function') {
-        try {
-          sbClient = window.supabase.createClient(cfg.url, cfg.anonKey);
-          dbMode = 'supabase';
-          setupAutoBackgroundSync();
-          return true;
-        } catch (e) {
-          console.warn('Supabase init failed:', e);
+      if (cfg.url && cfg.anonKey) {
+        if (window.supabase && typeof window.supabase.createClient === 'function') {
+          try {
+            sbClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+            dbMode = 'supabase';
+            setupAutoBackgroundSync();
+            return true;
+          } catch (e) {
+            console.warn('Supabase init failed:', e);
+            showToast('Supabase init error: ' + (e.message || 'Check URL/Key'), 'error');
+          }
+        } else {
+          showToast('Supabase SDK load nahi hua — internet/firewall check karein.', 'error');
         }
       }
       sbClient = null;
