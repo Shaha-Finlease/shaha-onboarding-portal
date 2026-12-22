@@ -370,10 +370,18 @@
               <option value="Executive - Customer relation">Executive - Customer relation</option>
             </select>
           </div>
-          <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth (DOB)</label>
               <input type="date" id="f-dob" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+              <select id="f-gender" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="">Select Gender</option>
+                <option value="MALE">MALE</option>
+                <option value="FEMALE">FEMALE</option>
+              </select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Joining Date *</label>
@@ -401,6 +409,10 @@
             <div id="f-exitDate-wrap" class="hidden">
               <label class="block text-xs font-semibold text-slate-700 mb-1">Exit / Left Date</label>
               <input type="date" id="f-exitDate" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+            <div id="f-confirmationDate-wrap" class="hidden">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Confirmed On Date</label>
+              <input type="date" id="f-confirmationDate" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
             </div>
           </div>
         </div>
@@ -555,7 +567,7 @@
     const CALLER_LETTERS_KEY = 'shaha_finlease_caller_letters_v1';
     const EXITED_STATUSES = ['Resigned', 'Absconding', 'Terminated'];
 
-    const BUILTIN_LETTER_TOKENS = ['name', 'firstName', 'lastName', 'empCode', 'dob', 'joiningDate', 'confirmationDate', 'process', 'branch', 'manager', 'salary', 'insuranceStatus', 'companyName'];
+    const BUILTIN_LETTER_TOKENS = ['name', 'firstName', 'lastName', 'empCode', 'dob', 'gender', 'joiningDate', 'confirmationDate', 'process', 'branch', 'manager', 'salary', 'insuranceStatus', 'companyName'];
 
     const DEFAULT_LETTER_TEMPLATE = {
       showLetterheadInFull: true,
@@ -578,6 +590,11 @@
 
     let sbClient = null;
     let dbMode = 'local'; // 'local' | 'supabase'
+    let isSyncingFromDB = false;
+    let lastLocalWriteAt = 0;
+    let sbRealtimeChannel = null;
+    let sbAutoSyncTimer = null;
+    let sbRealtimeDebounce = null;
 
     let state = {
       users: [],     // { id, role: 'hr'|'manager', name, branch, phone, email, username, password, active, permissions }
@@ -641,6 +658,7 @@
         try {
           sbClient = window.supabase.createClient(cfg.url, cfg.anonKey);
           dbMode = 'supabase';
+          setupAutoBackgroundSync();
           return true;
         } catch (e) {
           console.warn('Supabase init failed:', e);
@@ -648,6 +666,7 @@
       }
       sbClient = null;
       dbMode = 'local';
+      stopAutoBackgroundSync();
       return false;
     }
 
@@ -698,12 +717,20 @@
     }
 
     function dbRowToCaller(r) {
+      let confDate = r.confirmation_date || '';
+      if (!confDate && r.status === 'Confirmed' && r.updated_at) {
+        const ud = new Date(r.updated_at);
+        if (!isNaN(ud.getTime())) {
+          confDate = `${ud.getFullYear()}-${String(ud.getMonth() + 1).padStart(2, '0')}-${String(ud.getDate()).padStart(2, '0')}`;
+        }
+      }
       return normalizeCaller({
         id: r.id,
         name: r.name,
         firstName: r.first_name,
         lastName: r.last_name,
         dob: r.dob || '',
+        gender: r.gender || '',
         empCode: r.emp_code,
         phone: r.phone || '',
         managerId: r.manager_id || '',
@@ -720,7 +747,7 @@
         managerRecommendation: r.manager_recommendation || '',
         managerRemarks: r.manager_remarks || '',
         hrRemarks: r.hr_remarks || '',
-        confirmationDate: r.confirmation_date || '',
+        confirmationDate: confDate,
         exitDate: r.exit_date || '',
         letterShared: Boolean(r.letter_shared)
       });
@@ -733,6 +760,7 @@
         first_name: c.firstName || '',
         last_name: c.lastName || '',
         dob: c.dob || null,
+        gender: c.gender || '',
         emp_code: c.empCode,
         phone: c.phone || '',
         manager_id: c.managerId || null,
@@ -756,8 +784,73 @@
       };
     }
 
-    async function syncFromSupabase(silent = false) {
-      if (!sbClient) return false;
+    function isUiBusyForAutoSync() {
+      const modalIds = ['caller-modal', 'manager-review-modal', 'hr-decision-modal', 'letter-modal', 'quick-modal', 'confirm-modal'];
+      const anyModalOpen = modalIds.some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+      if (anyModalOpen) return true;
+      const ae = document.activeElement;
+      if (ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName)) return true;
+      return false;
+    }
+
+    function stopAutoBackgroundSync() {
+      if (sbAutoSyncTimer) { clearInterval(sbAutoSyncTimer); sbAutoSyncTimer = null; }
+      if (sbRealtimeDebounce) { clearTimeout(sbRealtimeDebounce); sbRealtimeDebounce = null; }
+      if (sbRealtimeChannel && typeof sbRealtimeChannel.unsubscribe === 'function') {
+        try { sbRealtimeChannel.unsubscribe(); } catch (_) {}
+      }
+      sbRealtimeChannel = null;
+    }
+
+    function setupAutoBackgroundSync() {
+      stopAutoBackgroundSync();
+      if (!sbClient) return;
+
+      const scheduleSilentPull = () => {
+        if (sbRealtimeDebounce) clearTimeout(sbRealtimeDebounce);
+        sbRealtimeDebounce = setTimeout(async () => {
+          if (!sbClient || !session.user) return;
+          if (Date.now() - lastLocalWriteAt < 4000) return;
+          if (isUiBusyForAutoSync()) return;
+          const changed = await syncFromSupabase(true, true);
+          if (changed && session.user && !isUiBusyForAutoSync()) {
+            renderApp();
+          }
+        }, 450);
+      };
+
+      try {
+        sbRealtimeChannel = sbClient
+          .channel('shaha-portal-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'callers' }, scheduleSilentPull)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'portal_users' }, scheduleSilentPull)
+          .subscribe();
+      } catch (_) {}
+
+      sbAutoSyncTimer = setInterval(() => {
+        if (document.visibilityState === 'visible' && session.user) {
+          scheduleSilentPull();
+        }
+      }, 25000);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && sbClient && session.user) {
+        setTimeout(async () => {
+          if (!sbClient || !session.user || Date.now() - lastLocalWriteAt < 4000 || isUiBusyForAutoSync()) return;
+          const changed = await syncFromSupabase(true, true);
+          if (changed && session.user && !isUiBusyForAutoSync()) renderApp();
+        }, 250);
+      }
+    });
+
+    async function syncFromSupabase(silent = false, onlyRenderIfChanged = false) {
+      if (!sbClient || isSyncingFromDB) return false;
+      isSyncingFromDB = true;
+      const prevSnap = onlyRenderIfChanged ? JSON.stringify({ u: state.users, c: state.callers }) : '';
       try {
         const [uRes, cRes, aRes] = await Promise.all([
           sbClient.from('portal_users').select('*').order('created_at', { ascending: true }),
@@ -787,58 +880,106 @@
         saveLocalCache();
         if (!silent) showToast('Synced with Supabase database.');
         if (session.user) trigger90DayNotifications();
+        if (onlyRenderIfChanged) {
+          return JSON.stringify({ u: state.users, c: state.callers }) !== prevSnap;
+        }
         return true;
       } catch (err) {
         console.error('Supabase sync error:', err);
         if (!silent) showToast('Supabase sync error: ' + (err.message || 'Check URL/Key & RLS'), 'error');
         return false;
+      } finally {
+        isSyncingFromDB = false;
       }
     }
 
     async function dbUpsertUser(user) {
+      lastLocalWriteAt = Date.now();
       saveLocalCache();
-      if (!sbClient) return;
-      const { error } = await sbClient.from('portal_users').upsert(userToDbRow(user), { onConflict: 'id' });
-      if (error) showToast('Supabase user save error: ' + error.message, 'error');
+      if (!sbClient) return { ok: true, mode: 'local' };
+      try {
+        const { error } = await sbClient.from('portal_users').upsert(userToDbRow(user), { onConflict: 'id' });
+        if (error) {
+          showToast('Supabase user save error: ' + error.message, 'error');
+          return { ok: false, mode: 'supabase', error };
+        }
+        return { ok: true, mode: 'supabase' };
+      } catch (err) {
+        showToast('Supabase user save error: ' + (err.message || 'Network error'), 'error');
+        return { ok: false, mode: 'supabase', error: err };
+      }
     }
 
     async function dbDeleteUser(userId) {
+      lastLocalWriteAt = Date.now();
       saveLocalCache();
       if (!sbClient) return;
-      const { error } = await sbClient.from('portal_users').delete().eq('id', userId);
-      if (error) showToast('Supabase user delete error: ' + error.message, 'error');
+      try {
+        const { error } = await sbClient.from('portal_users').delete().eq('id', userId);
+        if (error) showToast('Supabase user delete error: ' + error.message, 'error');
+      } catch (err) {
+        showToast('Supabase user delete error.', 'error');
+      }
+    }
+
+    async function upsertCallersWithSchemaFallback(callersList) {
+      if (!sbClient || !callersList.length) return { error: null };
+      const rows = callersList.map(callerToDbRow);
+      const firstTry = await sbClient.from('callers').upsert(rows, { onConflict: 'id' });
+      if (firstTry.error && /gender/i.test(firstTry.error.message || '')) {
+        const legacyRows = rows.map(({ gender, ...rest }) => rest);
+        return await sbClient.from('callers').upsert(legacyRows, { onConflict: 'id' });
+      }
+      return firstTry;
     }
 
     async function dbUpsertCaller(caller) {
+      lastLocalWriteAt = Date.now();
       saveLocalCache();
       if (!sbClient) return;
-      const { error } = await sbClient.from('callers').upsert(callerToDbRow(caller), { onConflict: 'id' });
-      if (error) showToast('Supabase caller save error: ' + error.message, 'error');
+      try {
+        const { error } = await upsertCallersWithSchemaFallback([caller]);
+        if (error) showToast('Supabase caller save error: ' + error.message, 'error');
+      } catch (err) {
+        showToast('Supabase caller save error.', 'error');
+      }
     }
 
     async function dbDeleteCaller(callerId) {
+      lastLocalWriteAt = Date.now();
       saveLocalCache();
       if (!sbClient) return;
-      const { error } = await sbClient.from('callers').delete().eq('id', callerId);
-      if (error) showToast('Supabase caller delete error: ' + error.message, 'error');
+      try {
+        const { error } = await sbClient.from('callers').delete().eq('id', callerId);
+        if (error) showToast('Supabase caller delete error: ' + error.message, 'error');
+      } catch (err) {
+        showToast('Supabase caller delete error.', 'error');
+      }
     }
 
     async function dbClearAllCallers() {
+      lastLocalWriteAt = Date.now();
       saveLocalCache();
       if (!sbClient) return;
-      const { error } = await sbClient.from('callers').delete().neq('id', '');
-      if (error) showToast('Supabase clear error: ' + error.message, 'error');
+      try {
+        const { error } = await sbClient.from('callers').delete().neq('id', '');
+        if (error) showToast('Supabase clear error: ' + error.message, 'error');
+      } catch (err) {
+        showToast('Supabase clear error.', 'error');
+      }
     }
 
     async function dbInsertAudit(logItem) {
       saveLocalCache();
       if (!sbClient) return;
-      await sbClient.from('audit_logs').insert({
-        id: logItem.id,
-        actor: logItem.actor,
-        action: logItem.action,
-        created_at: new Date().toISOString()
-      });
+      try {
+        await sbClient.from('audit_logs').insert({
+          id: logItem.id,
+          actor: logItem.actor,
+          action: logItem.action,
+          created_at: new Date().toISOString()
+        });
+      } catch (_) {}
     }
 
     // ===================== DATE & FORMATTING HELPERS =====================
@@ -926,6 +1067,9 @@
       const lastName = (c.lastName !== undefined ? String(c.lastName).trim() : (nameParts.slice(1).join(' ') || '')).toUpperCase();
       const fullName = ([firstName, lastName].filter(Boolean).join(' ').trim() || String(c.name || '').trim()).toUpperCase();
 
+      const rawGender = String(c.gender || '').trim().toUpperCase();
+      const gender = (rawGender === 'MALE' || rawGender === 'FEMALE') ? rawGender : '';
+
       return {
         ...c,
         name: fullName,
@@ -934,6 +1078,7 @@
         empCode: String(c.empCode || '').trim().toUpperCase(),
         branch: String(c.branch || '').trim().toUpperCase(),
         dob: c.dob || '',
+        gender,
         process: proc,
         probationDays: Number(c.probationDays) || (c.status === 'Extended (+30d)' ? 120 : 90),
         insuranceStatus: insStatus,
@@ -1517,7 +1662,6 @@
 
         const btns = [];
         const exportBtnHTML = `<button type="button" onclick="exportCSV()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5v-12"/></svg>Export CSV</button>`;
-        if (sbClient) btns.push(`<button type="button" onclick="manualRefreshFromDB()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">Refresh</button>`);
         if (perms.canExportCSV) btns.push(exportBtnHTML);
         if (perms.canAddCaller) btns.push(`<button type="button" onclick="openAddCallerModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">+ Add New Joinee</button>`);
         headerActions.innerHTML = btns.join('');
@@ -1554,13 +1698,12 @@
           { id: 'settings', label: 'HR Settings & DB', icon: 'db' }
         ], session.tab);
 
-        const refreshBtn = sbClient ? `<button type="button" onclick="manualRefreshFromDB()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">Sync DB</button>` : '';
         const hrExportBtn = `<button type="button" onclick="exportCSV()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5v-12"/></svg>Export CSV</button>`;
         const hrHeaders = {
-          dashboard: ['Dashboard', `${refreshBtn}${hrExportBtn}<button type="button" onclick="openAddCallerModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">+ Add Caller</button>`],
-          approvals: ['Approvals & Confirmation Letters', `${refreshBtn}<button type="button" onclick="switchTab('dashboard')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">Back to Dashboard</button>`],
-          insurance: ['Insurance Desk', refreshBtn],
-          managers: ['Managers & Access Control', `${refreshBtn}<button type="button" onclick="openManagerFormModal(null)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">+ Create Manager User</button>`],
+          dashboard: ['Dashboard', `${hrExportBtn}<button type="button" onclick="openAddCallerModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">+ Add Caller</button>`],
+          approvals: ['Approvals & Confirmation Letters', `<button type="button" onclick="switchTab('dashboard')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">Back to Dashboard</button>`],
+          insurance: ['Insurance Desk', ''],
+          managers: ['Managers & Access Control', `<button type="button" onclick="openManagerFormModal(null, 'hr')" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer">+ Create HR User</button><button type="button" onclick="openManagerFormModal(null, 'manager')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">+ Create Manager User</button>`],
           settings: ['HR Account & Supabase Database', '']
         };
         const [title, actions] = hrHeaders[session.tab] || hrHeaders.dashboard;
@@ -1929,7 +2072,7 @@
                       <tr class="hover:bg-blue-50/30 transition">
                         <td class="py-3.5 px-4">
                           <div class="font-bold text-slate-900 whitespace-nowrap">${escapeHTML(c.name)}</div>
-                          <div class="text-[11px] text-slate-500 font-mono whitespace-nowrap">${escapeHTML(c.empCode)} &bull; ${formatINR(c.salary)}${c.dob ? ` &bull; DOB: ${formatDisplayDate(c.dob)}` : ''}</div>
+                          <div class="text-[11px] text-slate-500 font-mono whitespace-nowrap">${escapeHTML(c.empCode)} &bull; ${formatINR(c.salary)}${c.joiningDate ? ` &bull; DOJ: ${formatDisplayDate(c.joiningDate)}` : ''}</div>
                         </td>
                         <td class="py-3.5 px-3 whitespace-nowrap">
                           <span class="inline-block px-2.5 py-1 rounded-md text-[10px] font-bold ${rolePill}">
@@ -2201,6 +2344,7 @@
                   <th class="py-3 px-4 whitespace-nowrap">Emp Code</th>
                   <th class="py-3 px-4 whitespace-nowrap">First Name</th>
                   <th class="py-3 px-4 whitespace-nowrap">Last Name</th>
+                  <th class="py-3 px-4 whitespace-nowrap">Gender</th>
                   <th class="py-3 px-4 whitespace-nowrap">DOB</th>
                   <th class="py-3 px-4 whitespace-nowrap">DOJ</th>
                   <th class="py-3 px-4 whitespace-nowrap">Date of Resignation</th>
@@ -2210,7 +2354,7 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${rows.length === 0 ? `
-                  <tr><td colspan="8" class="py-10 text-center text-xs text-slate-500">No callers match the selected insurance filter.</td></tr>
+                  <tr><td colspan="9" class="py-10 text-center text-xs text-slate-500">No callers match the selected insurance filter.</td></tr>
                 ` : rows.map(c => {
                   const parts = String(c.name || '').trim().split(/\s+/).filter(Boolean);
                   const firstName = c.firstName || parts[0] || '—';
@@ -2220,6 +2364,7 @@
                     <td class="py-3.5 px-4 font-mono text-xs font-bold text-slate-700 whitespace-nowrap">${escapeHTML(c.empCode)}</td>
                     <td class="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap">${escapeHTML(firstName)}</td>
                     <td class="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap">${escapeHTML(lastName)}</td>
+                    <td class="py-3.5 px-4 text-xs font-semibold text-slate-600 whitespace-nowrap">${escapeHTML(c.gender || '—')}</td>
                     <td class="py-3.5 px-4 text-xs text-slate-700 whitespace-nowrap">${formatDisplayDate(c.dob)}</td>
                     <td class="py-3.5 px-4 text-xs text-slate-700 whitespace-nowrap">${formatDisplayDate(c.joiningDate)}</td>
                     <td class="py-3.5 px-4 text-xs font-medium ${c.exitDate ? 'text-rose-600' : 'text-slate-400'} whitespace-nowrap">${formatDisplayDate(c.exitDate)}</td>
@@ -2451,8 +2596,12 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               ${renderInsuranceFilterPills(list)}
+              <button type="button" onclick="exportInsuranceCSV()" class="px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold shadow-xs transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5-5v12"/></svg>
+                Export CSV
+              </button>
               <button type="button" onclick="openInsuranceImportModal()" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold shadow-xs transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12"/></svg>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 11l-4-4m0 0l-4 4m4-4v12"/></svg>
                 Import CSV
               </button>
             </div>
@@ -2464,6 +2613,7 @@
                   <th class="py-3 px-4 whitespace-nowrap">Emp Code</th>
                   <th class="py-3 px-4 whitespace-nowrap">First Name</th>
                   <th class="py-3 px-4 whitespace-nowrap">Last Name</th>
+                  <th class="py-3 px-4 whitespace-nowrap">Gender</th>
                   <th class="py-3 px-4 whitespace-nowrap">DOB</th>
                   <th class="py-3 px-4 whitespace-nowrap">DOJ</th>
                   <th class="py-3 px-4 whitespace-nowrap">Date of Resignation</th>
@@ -2474,7 +2624,7 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${rows.length === 0 ? `
-                  <tr><td colspan="9" class="py-10 text-center text-xs text-slate-500">No callers match the selected insurance filter.</td></tr>
+                  <tr><td colspan="10" class="py-10 text-center text-xs text-slate-500">No callers match the selected insurance filter.</td></tr>
                 ` : rows.map(c => {
                   const mgr = getManagerById(c.managerId);
                   const parts = String(c.name || '').trim().split(/\s+/).filter(Boolean);
@@ -2485,6 +2635,7 @@
                     <td class="py-3 px-4 font-mono text-xs font-bold text-slate-700 whitespace-nowrap">${escapeHTML(c.empCode)}</td>
                     <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">${escapeHTML(firstName)}</td>
                     <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">${escapeHTML(lastName)}</td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-600 whitespace-nowrap">${escapeHTML(c.gender || '—')}</td>
                     <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">${formatDisplayDate(c.dob)}</td>
                     <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">${formatDisplayDate(c.joiningDate)}</td>
                     <td class="py-3 px-4 text-xs font-medium ${c.exitDate ? 'text-rose-600' : 'text-slate-400'} whitespace-nowrap">${formatDisplayDate(c.exitDate)}</td>
@@ -2509,16 +2660,17 @@
     // ===================== HR TAB 4: MANAGERS & GRANULAR ACCESS CONTROL =====================
     function renderHRManagersTab() {
       const managers = getManagers();
+      const hrUsers = getHRUsers();
       const activeCount = managers.filter(m => m.active).length;
       const disabledCount = managers.length - activeCount;
 
       return `
-        <div class="space-y-4">
+        <div class="space-y-5">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${kpiCard('HR Admins', hrUsers.length, 'Full control logins', 'emerald', 'active')}
             ${kpiCard('Total Managers', managers.length, 'Branch managers', 'indigo', 'all')}
-            ${kpiCard('Active Logins', activeCount, 'Authorized to sign in', 'emerald', 'active')}
+            ${kpiCard('Active Managers', activeCount, 'Authorized to sign in', 'blue', 'live')}
             ${kpiCard('Disabled Logins', disabledCount, 'Blocked by HR', disabledCount ? 'rose' : 'slate', 'locked')}
-            ${kpiCard('Assigned Callers', state.callers.length, 'Across all branches', 'blue', 'live')}
           </div>
 
           <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
@@ -2527,9 +2679,6 @@
                 <h3 class="text-sm font-bold text-slate-900">Branch Manager Users &amp; Permissions (${managers.length})</h3>
                 <p class="text-xs text-slate-500">HR controls manager user creation, passwords, login status, and exactly which permissions each manager gets.</p>
               </div>
-              <button type="button" onclick="openManagerFormModal(null)" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
-                + Create Manager User
-              </button>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1060px]">
@@ -2598,6 +2747,80 @@
               </table>
             </div>
           </div>
+
+          <!-- HR Admin Accounts -->
+          <div class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">HR Admin Accounts (${hrUsers.length})</h3>
+                <p class="text-xs text-slate-500">Create or update HR logins &amp; passwords permanently saved to browser &amp; Supabase.</p>
+              </div>
+              <button type="button" onclick="openManagerFormModal(null, 'hr')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                + Create HR User
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[820px]">
+                <thead>
+                  <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                    <th class="py-3 px-4 whitespace-nowrap">HR Name &amp; Office</th>
+                    <th class="py-3 px-4 whitespace-nowrap">Login Credentials</th>
+                    <th class="py-3 px-4 whitespace-nowrap">Access Level</th>
+                    <th class="py-3 px-3 text-center whitespace-nowrap">Status</th>
+                    <th class="py-3 px-4 text-right whitespace-nowrap">Controls</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${hrUsers.map(h => {
+                    const isRevealed = revealedUserIds.has(h.id);
+                    const isSelf = session.user?.id === h.id;
+                    return `
+                      <tr class="hover:bg-slate-50/70 align-middle">
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                          <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-900">${escapeHTML(h.name)}</span>
+                            ${isSelf ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">YOU</span>` : ''}
+                          </div>
+                          <div class="text-[11px] text-slate-500">${escapeHTML(h.branch || 'Head Office')}</div>
+                        </td>
+                        <td class="py-3.5 px-4 space-y-1 whitespace-nowrap">
+                          <div><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-xs font-bold">${escapeHTML(h.username)}</span></div>
+                          <div class="flex items-center gap-2 text-xs">
+                            <span class="font-mono text-slate-600">${isRevealed ? escapeHTML(h.password) : '••••••••'}</span>
+                            <button type="button" onclick="toggleRevealPassword('${h.id}')" class="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">
+                              ${isRevealed ? 'Hide' : 'Show'}
+                            </button>
+                          </div>
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                          <span class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[11px] font-bold">Full HR Control</span>
+                        </td>
+                        <td class="py-3.5 px-3 text-center whitespace-nowrap">
+                          ${h.active !== false
+                            ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Active</span>`
+                            : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-600">Disabled</span>`}
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                          <div class="inline-flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="openManagerFormModal('${h.id}', 'hr')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold cursor-pointer">
+                              Edit Password
+                            </button>
+                            <button type="button" onclick="copyManagerCredentials('${h.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer">Copy</button>
+                            ${!isSelf ? `
+                              <button type="button" onclick="toggleManagerActive('${h.id}')" class="px-2.5 py-1.5 rounded-lg border ${h.active !== false ? 'border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800' : 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'} text-[11px] font-semibold cursor-pointer">
+                                ${h.active !== false ? 'Disable' : 'Enable'}
+                              </button>
+                              <button type="button" onclick="confirmDeleteManager('${h.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold cursor-pointer">Delete</button>
+                            ` : ''}
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       `;
     }
@@ -2615,7 +2838,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="text-base font-bold text-slate-900">Portal Account Credentials</h3>
-                <p class="text-xs text-slate-500">Currently using test account. Update here whenever you create your live HR login.</p>
+                <p class="text-xs text-slate-500">Update your HR User ID &amp; Password permanently. You can also create multiple HR / Manager accounts in <strong>Managers &amp; Access</strong>.</p>
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">${escapeHTML(current.username)}</span>
             </div>
@@ -2664,22 +2887,46 @@
               </span>
             </div>
 
-            <form onsubmit="saveSupabaseSettings(event)" class="space-y-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL *</label>
-                <input type="url" id="sb-url" value="${escapeHTML(cfg.url)}" ${isHardcoded ? 'readonly' : ''} placeholder="https://your-project.supabase.co" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono ${isHardcoded ? 'bg-slate-100' : 'bg-white'} focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            ${dbMode === 'supabase' ? `
+              <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold text-emerald-900">Supabase Live Sync Active</div>
+                    <div class="text-[11px] text-emerald-700">Project URL &amp; Public Key security ke liye hidden hain.</div>
+                  </div>
+                </div>
+                ${!isHardcoded ? `
+                  <button type="button" onclick="toggleSupabaseCredentialsPanel()" class="px-3 py-1.5 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-[11px] font-semibold text-emerald-800 cursor-pointer">
+                    Change Connection
+                  </button>
+                ` : ''}
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key *</label>
-                <input type="text" id="sb-key" value="${escapeHTML(cfg.anonKey)}" ${isHardcoded ? 'readonly' : ''} placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono ${isHardcoded ? 'bg-slate-100' : 'bg-white'} focus:outline-none focus:ring-2 focus:ring-blue-600" />
-              </div>
-              ${isHardcoded ? `<div class="text-[11px] text-emerald-700 font-semibold">Configured in source code (SUPABASE_CONFIG) for live production deployment.</div>` : ''}
-              <div class="flex flex-wrap gap-2 pt-1">
-                ${!isHardcoded ? `<button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Save &amp; Connect</button>` : ''}
+              <div class="flex flex-wrap gap-2">
                 <button type="button" onclick="pushLocalDataToSupabase()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Push Current Data to Supabase</button>
+                ${!isHardcoded && cfg.url ? `<button type="button" onclick="copySupabaseConfigSnippet()" class="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 text-xs font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer">Copy Config for GitHub</button>` : ''}
                 ${!isHardcoded && cfg.url ? `<button type="button" onclick="disconnectSupabase()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Disconnect</button>` : ''}
               </div>
-            </form>
+            ` : ''}
+
+            ${!isHardcoded ? `
+              <form id="sb-credentials-panel" onsubmit="saveSupabaseSettings(event)" class="space-y-3 ${dbMode === 'supabase' ? 'hidden pt-2 border-t border-slate-100' : ''}">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL *</label>
+                  <input type="url" id="sb-url" value="" placeholder="${dbMode === 'supabase' ? 'Hidden — enter new Project URL to replace' : 'https://your-project.supabase.co'}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key *</label>
+                  <input type="password" id="sb-key" value="" placeholder="${dbMode === 'supabase' ? 'Hidden — enter new Anon Key to replace' : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Save &amp; Connect</button>
+                  ${dbMode !== 'supabase' ? `<button type="button" onclick="pushLocalDataToSupabase()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Push Current Data to Supabase</button>` : ''}
+                </div>
+              </form>
+            ` : `<div class="text-[11px] text-emerald-700 font-semibold">Configured internally for live deployment (credentials hidden).</div>`}
 
             <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-[11px] text-slate-600 space-y-1.5">
               <div class="font-bold text-slate-800">Live Deployment Checklist:</div>
@@ -3281,7 +3528,7 @@
                               <span class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHTML(c.name)}</span>
                               ${meta.isNewJoinee ? `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-blue-600 text-white">NEW</span>` : ''}
                             </div>
-                            <div class="text-[11px] text-slate-400 font-mono">${escapeHTML(c.empCode)}${c.dob ? ` &bull; DOB: ${formatDisplayDate(c.dob)}` : ''}</div>
+                            <div class="text-[11px] text-slate-400 font-mono">${escapeHTML(c.empCode)}${c.gender ? ` &bull; ${escapeHTML(c.gender)}` : ''}${c.joiningDate ? ` &bull; DOJ: ${formatDisplayDate(c.joiningDate)}` : ''}</div>
                           </div>
                         </div>
                       </td>
@@ -3289,7 +3536,7 @@
                       <td class="py-3.5 px-4 whitespace-nowrap">
                         <div class="text-xs font-semibold ${meta.isDue ? 'text-rose-600' : 'text-slate-800'}">
                           ${meta.isConfirmed ? 'Confirmed' : `${meta.days} / ${meta.targetDays} Days`}
-                          <span class="text-[10px] font-normal text-slate-400 ml-1">(${formatDisplayDate(c.joiningDate)})</span>
+                          <span class="text-[10px] font-normal text-slate-400 ml-1">(${formatDisplayDate(meta.isConfirmed ? (c.confirmationDate || c.joiningDate) : c.joiningDate)})</span>
                         </div>
                         <div class="mt-1.5 w-32 bg-slate-100 rounded-full h-1.5 overflow-hidden">
                           <div class="h-1.5 rounded-full ${meta.isDue ? 'bg-rose-500' : (meta.isConfirmed ? 'bg-emerald-500' : 'bg-blue-600')}" style="width:${meta.isConfirmed ? 100 : meta.pct}%"></div>
@@ -3442,6 +3689,7 @@
       document.getElementById('f-firstName').value = isEdit ? String(c.firstName ?? (nameParts[0] || '')).toUpperCase() : '';
       document.getElementById('f-lastName').value = isEdit ? String(c.lastName ?? (nameParts.slice(1).join(' ') || '')).toUpperCase() : '';
       document.getElementById('f-dob').value = isEdit ? (c.dob || '') : '';
+      document.getElementById('f-gender').value = isEdit ? (c.gender || '') : '';
       document.getElementById('f-empCode').value = isEdit ? String(c.empCode || '').toUpperCase() : `SF-${2065 + state.callers.length}`;
       document.getElementById('f-branch').value = isEdit ? String(c.branch || fallbackBranch).toUpperCase() : String(fallbackBranch).toUpperCase();
       document.getElementById('f-process').value = isEdit ? c.process : 'Collection Manager';
@@ -3449,6 +3697,7 @@
       document.getElementById('f-salary').value = isEdit ? c.salary : 18500;
       statusSel.value = currentStatus;
       document.getElementById('f-exitDate').value = isEdit ? (c.exitDate || '') : '';
+      document.getElementById('f-confirmationDate').value = isEdit ? (c.confirmationDate || '') : '';
       document.getElementById('f-status-wrap').classList.toggle('hidden', !isHR && !isEdit);
       toggleExitDateField();
 
@@ -3458,11 +3707,18 @@
     function toggleExitDateField() {
       const status = document.getElementById('f-status').value;
       const isExited = EXITED_STATUSES.includes(status);
+      const isConfirmed = status === 'Confirmed';
       const wrap = document.getElementById('f-exitDate-wrap');
       const input = document.getElementById('f-exitDate');
       if (wrap) wrap.classList.toggle('hidden', !isExited);
       if (isExited && input && !input.value) {
         input.value = getTodayISO();
+      }
+      const confWrap = document.getElementById('f-confirmationDate-wrap');
+      const confInput = document.getElementById('f-confirmationDate');
+      if (confWrap) confWrap.classList.toggle('hidden', !isConfirmed);
+      if (isConfirmed && confInput && !confInput.value) {
+        confInput.value = getTodayISO();
       }
     }
 
@@ -3487,17 +3743,23 @@
       const exitDateVal = isExitedStatus
         ? (document.getElementById('f-exitDate').value || (id ? (state.callers.find(x => x.id === id)?.exitDate || getTodayISO()) : getTodayISO()))
         : '';
+      const confDateInputVal = document.getElementById('f-confirmationDate')?.value || '';
+      const confirmationDateVal = status === 'Confirmed'
+        ? (confDateInputVal || (existingStatus !== 'Confirmed' ? getTodayISO() : (existingCaller?.confirmationDate || getTodayISO())))
+        : (['Active Probation', 'Pending HR Approval', 'Extended (+30d)'].includes(status) ? '' : (existingCaller?.confirmationDate || ''));
 
       const firstName = document.getElementById('f-firstName').value.trim().toUpperCase();
       const lastName = document.getElementById('f-lastName').value.trim().toUpperCase();
       const fullName = [firstName, lastName].filter(Boolean).join(' ').trim().toUpperCase();
       const dob = document.getElementById('f-dob').value;
+      const gender = (document.getElementById('f-gender')?.value || '').trim().toUpperCase();
 
       const payload = {
         name: fullName,
         firstName,
         lastName,
         dob,
+        gender,
         empCode: document.getElementById('f-empCode').value.trim().toUpperCase(),
         phone: id ? (state.callers.find(x => x.id === id)?.phone || '') : '',
         managerId: mgrId,
@@ -3506,6 +3768,7 @@
         joiningDate: document.getElementById('f-joiningDate').value,
         salary,
         status,
+        confirmationDate: confirmationDateVal,
         exitDate: exitDateVal,
         probationDays: status === 'Extended (+30d)' ? 120 : (status === 'Active Probation' ? 90 : (existingCaller?.probationDays || 90))
       };
@@ -3530,7 +3793,6 @@
           managerRecommendation: '',
           managerRemarks: '',
           hrRemarks: '',
-          confirmationDate: status === 'Confirmed' ? getTodayISO() : '',
           letterShared: false
         };
         state.callers.unshift(savedCaller);
@@ -3538,10 +3800,10 @@
         showToast('New joinee added successfully.');
       }
 
-      if (savedCaller) await dbUpsertCaller(savedCaller);
       closeCallerModal();
       renderApp();
       trigger90DayNotifications();
+      if (savedCaller) dbUpsertCaller(savedCaller);
     }
 
     // ===================== MANAGER REVIEW WORKFLOW =====================
@@ -3585,10 +3847,10 @@
       c.status = 'Pending HR Approval';
 
       logAudit(`Submitted 90-day review for ${c.name} (${c.empCode}): ${c.managerRecommendation}.`);
-      await dbUpsertCaller(c);
       closeManagerReviewModal();
       showToast('Review sent to HR for final approval.');
       renderApp();
+      dbUpsertCaller(c);
     }
 
     // ===================== HR FINAL DECISION WORKFLOW =====================
@@ -3624,33 +3886,33 @@
         c.status = 'Confirmed';
         c.confirmationDate = getTodayISO();
         logAudit(`Confirmed ${c.name} (${c.empCode}) as permanent employee.`);
-        await dbUpsertCaller(c);
         closeHRDecisionModal();
         showToast(`${c.name} confirmed! Opening confirmation letter...`);
         renderApp();
         openLetterModal(c.id);
+        dbUpsertCaller(c);
       } else if (action === 'extend') {
         c.status = 'Extended (+30d)';
         c.probationDays = 120;
         logAudit(`Approved +30d probation extension for ${c.name} (${c.empCode}).`);
-        await dbUpsertCaller(c);
         closeHRDecisionModal();
         showToast('Probation extended by 30 days.');
         renderApp();
+        dbUpsertCaller(c);
       } else {
         c.status = 'Active Probation';
         logAudit(`Sent ${c.name} (${c.empCode}) review back to Manager.`);
-        await dbUpsertCaller(c);
         closeHRDecisionModal();
         showToast('Review sent back to Branch Manager.', 'info');
         renderApp();
+        dbUpsertCaller(c);
       }
     }
 
     // ===================== CONFIRMATION LETTER TEMPLATE & MODAL =====================
     function getLetterTemplate() {
-      const hrUser = getHRUsers()[0];
-      if (hrUser?.permissions?.letterTemplate && typeof hrUser.permissions.letterTemplate === 'object') {
+      const hrUser = getHRUsers().find(u => u.permissions?.letterTemplate && typeof u.permissions.letterTemplate === 'object');
+      if (hrUser) {
         return { ...DEFAULT_LETTER_TEMPLATE, ...hrUser.permissions.letterTemplate };
       }
       try {
@@ -3663,8 +3925,8 @@
     }
 
     function getCustomCallerLetters() {
-      const hrUser = getHRUsers()[0];
-      if (hrUser?.permissions?.customLetters && typeof hrUser.permissions.customLetters === 'object') {
+      const hrUser = getHRUsers().find(u => u.permissions?.customLetters && typeof u.permissions.customLetters === 'object');
+      if (hrUser) {
         return { ...hrUser.permissions.customLetters };
       }
       try {
@@ -3688,6 +3950,7 @@
         lastName: c.lastName || parts.slice(1).join(' ') || '',
         empCode: c.empCode,
         dob: formatDisplayDate(c.dob),
+        gender: c.gender || '',
         joiningDate: formatDisplayDate(c.joiningDate),
         confirmationDate: formatDisplayDate(confDate),
         process: c.process,
@@ -3995,7 +4258,7 @@
       };
 
       localStorage.setItem(LETTER_TEMPLATE_KEY, JSON.stringify(updated));
-      const hrUser = getHRUsers()[0];
+      const hrUser = getHRUsers().find(u => u.permissions?.letterTemplate) || (session.user?.role === 'hr' ? session.user : getHRUsers()[0]);
       if (hrUser) {
         hrUser.permissions = { ...(hrUser.permissions || {}), all: true, letterTemplate: updated };
         await dbUpsertUser(hrUser);
@@ -4011,12 +4274,13 @@
 
     async function resetLetterTemplate() {
       localStorage.removeItem(LETTER_TEMPLATE_KEY);
-      const hrUser = getHRUsers()[0];
-      if (hrUser?.permissions?.letterTemplate) {
-        const nextPerms = { ...hrUser.permissions };
-        delete nextPerms.letterTemplate;
-        hrUser.permissions = nextPerms;
-        await dbUpsertUser(hrUser);
+      for (const hrUser of getHRUsers()) {
+        if (hrUser?.permissions?.letterTemplate) {
+          const nextPerms = { ...hrUser.permissions };
+          delete nextPerms.letterTemplate;
+          hrUser.permissions = nextPerms;
+          await dbUpsertUser(hrUser);
+        }
       }
       logAudit('Reset Confirmation Letter format to default.');
       closeQuickModal();
@@ -4111,7 +4375,7 @@
       customMap[callerId] = { text: cleanedHTML, showHeader };
       localStorage.setItem(CALLER_LETTERS_KEY, JSON.stringify(customMap));
 
-      const hrUser = getHRUsers()[0];
+      const hrUser = getHRUsers().find(u => u.permissions?.customLetters) || (session.user?.role === 'hr' ? session.user : getHRUsers()[0]);
       if (hrUser) {
         hrUser.permissions = { ...(hrUser.permissions || {}), all: true, customLetters: customMap };
         await dbUpsertUser(hrUser);
@@ -4127,12 +4391,13 @@
       const customMap = getCustomCallerLetters();
       delete customMap[callerId];
       localStorage.setItem(CALLER_LETTERS_KEY, JSON.stringify(customMap));
-      const hrUser = getHRUsers()[0];
-      if (hrUser?.permissions?.customLetters) {
-        const nextCustom = { ...hrUser.permissions.customLetters };
-        delete nextCustom[callerId];
-        hrUser.permissions = { ...(hrUser.permissions || {}), all: true, customLetters: nextCustom };
-        await dbUpsertUser(hrUser);
+      for (const hrUser of getHRUsers()) {
+        if (hrUser?.permissions?.customLetters) {
+          const nextCustom = { ...hrUser.permissions.customLetters };
+          delete nextCustom[callerId];
+          hrUser.permissions = { ...(hrUser.permissions || {}), all: true, customLetters: nextCustom };
+          await dbUpsertUser(hrUser);
+        }
       }
       closeQuickModal();
       showToast('Letter reverted to master template.', 'info');
@@ -4216,8 +4481,8 @@
       if (!c) return;
       c.letterShared = document.getElementById('letter-shared-toggle').checked;
       logAudit(`Marked confirmation letter as ${c.letterShared ? 'Shared' : 'Not Shared'} for ${c.name} (${c.empCode}).`);
-      await dbUpsertCaller(c);
       renderApp();
+      dbUpsertCaller(c);
     }
 
     // ===================== QUICK MODALS & HR MANAGER USER/PERMISSION CONTROLS =====================
@@ -4265,10 +4530,10 @@
       if (!c) return;
       c.insuranceStatus = document.getElementById('qi-status').value;
       logAudit(`Updated insurance status for ${c.name} (${c.empCode}): ${c.insuranceStatus}.`);
-      await dbUpsertCaller(c);
       closeQuickModal();
       showToast('Insurance status updated.');
       renderApp();
+      dbUpsertCaller(c);
     }
 
     function openTransferModal(callerId) {
@@ -4301,10 +4566,10 @@
       c.managerId = newMgrId;
       c.branch = newMgr.branch;
       logAudit(`Transferred ${c.name} (${c.empCode}) to ${newMgr.name} (${newMgr.branch}).`);
-      await dbUpsertCaller(c);
       closeQuickModal();
       showToast('Caller transferred successfully.');
       renderApp();
+      dbUpsertCaller(c);
     }
 
     function suggestUsername(name) {
@@ -4339,22 +4604,44 @@
       });
     }
 
-    function openManagerFormModal(mgrId) {
-      if (session.user?.role !== 'hr') return;
-      const m = mgrId ? state.users.find(x => x.id === mgrId) : null;
-      const isEdit = Boolean(m);
-      const perms = m ? getUserPermissions(m) : defaultManagerPermissions();
+    function toggleUserRoleFields() {
+      const role = document.getElementById('mu-role')?.value || 'manager';
+      const permsBox = document.getElementById('mu-perms-box');
+      const hrNote = document.getElementById('mu-hr-note');
+      const branchLabel = document.getElementById('mu-branch-label');
+      if (permsBox) permsBox.classList.toggle('hidden', role === 'hr');
+      if (hrNote) hrNote.classList.toggle('hidden', role !== 'hr');
+      if (branchLabel) branchLabel.textContent = role === 'hr' ? 'Office / Department *' : 'Branch Name *';
+    }
 
-      openQuickModal(isEdit ? `Edit Manager & Access — ${m.name}` : 'Create Branch Manager User & Access', `
+    function openManagerFormModal(userId, defaultRole = 'manager') {
+      if (session.user?.role !== 'hr') return;
+      const m = userId ? state.users.find(x => x.id === userId) : null;
+      const isEdit = Boolean(m);
+      const role = isEdit ? (m.role || 'manager') : (defaultRole === 'hr' ? 'hr' : 'manager');
+      const isSelf = Boolean(isEdit && session.user?.id === m.id);
+      const perms = m ? getUserPermissions(m) : defaultManagerPermissions();
+      const modalTitle = isEdit
+        ? (role === 'hr' ? `Edit HR User — ${m.name}` : `Edit Manager & Access — ${m.name}`)
+        : (role === 'hr' ? 'Create HR Admin User' : 'Create Branch Manager User & Access');
+
+      openQuickModal(modalTitle, `
         <form onsubmit="saveManagerUserForm(event, '${isEdit ? m.id : ''}')" class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Account Role *</label>
+              <select id="mu-role" onchange="toggleUserRoleFields()" ${isSelf ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-semibold ${isSelf ? 'bg-slate-100 text-slate-500' : ''}">
+                <option value="manager" ${role === 'manager' ? 'selected' : ''}>Branch Manager (Team Scope + Custom Permissions)</option>
+                <option value="hr" ${role === 'hr' ? 'selected' : ''}>HR Admin (Full Portal Access &amp; Approvals)</option>
+              </select>
+            </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
               <input type="text" id="mu-name" required value="${escapeHTML(m?.name || '')}" oninput="${isEdit ? '' : "if (!document.getElementById('mu-username').dataset.edited) document.getElementById('mu-username').value = suggestUsername(this.value)"}" placeholder="e.g. Suresh Patil" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Branch Name *</label>
-              <input type="text" id="mu-branch" required value="${escapeHTML(m?.branch || '')}" placeholder="e.g. Nashik" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <label id="mu-branch-label" class="block text-xs font-semibold text-slate-700 mb-1">${role === 'hr' ? 'Office / Department *' : 'Branch Name *'}</label>
+              <input type="text" id="mu-branch" required value="${escapeHTML(m?.branch || (role === 'hr' ? 'Head Office' : ''))}" placeholder="e.g. Nashik" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Login Username *</label>
@@ -4369,15 +4656,19 @@
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-slate-700 mb-1">Account Status</label>
-              <select id="mu-active" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <select id="mu-active" ${isSelf ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white ${isSelf ? 'bg-slate-100 text-slate-500' : ''}">
                 <option value="true" ${!m || m.active ? 'selected' : ''}>Active (Allowed to Sign In)</option>
                 <option value="false" ${m && !m.active ? 'selected' : ''}>Disabled (Login Blocked)</option>
               </select>
             </div>
           </div>
 
-          <!-- Granular Access Permissions -->
-          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+          <div id="mu-hr-note" class="${role === 'hr' ? '' : 'hidden'} rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 font-medium">
+            HR Admin accounts automatically receive full portal permissions (Dashboard, Approvals &amp; Letters, Insurance, Users &amp; DB Settings) and save permanently.
+          </div>
+
+          <!-- Granular Access Permissions (Branch Manager Only) -->
+          <div id="mu-perms-box" class="${role === 'hr' ? 'hidden' : ''} rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div class="text-xs font-bold text-slate-900">Assign Manager Access Permissions</div>
@@ -4405,7 +4696,7 @@
 
           <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
             <button type="button" onclick="closeQuickModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-medium cursor-pointer">Cancel</button>
-            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">${isEdit ? 'Save Changes' : 'Create Manager User'}</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm cursor-pointer">${isEdit ? 'Save Changes' : (role === 'hr' ? 'Create HR User' : 'Create Manager User')}</button>
           </div>
         </form>
       `, true);
@@ -4413,13 +4704,16 @@
 
     async function saveManagerUserForm(e, mgrId) {
       e.preventDefault();
+      const existing = mgrId ? state.users.find(u => u.id === mgrId) : null;
+      const isSelf = Boolean(existing && session.user?.id === existing.id);
+      const role = isSelf ? existing.role : (document.getElementById('mu-role')?.value === 'hr' ? 'hr' : 'manager');
       const name = document.getElementById('mu-name').value.trim();
-      const branch = document.getElementById('mu-branch').value.trim();
-      const phone = mgrId ? (state.users.find(u => u.id === mgrId)?.phone || '') : '';
-      const email = mgrId ? (state.users.find(u => u.id === mgrId)?.email || '') : '';
+      const branch = document.getElementById('mu-branch').value.trim() || (role === 'hr' ? 'Head Office' : '');
+      const phone = existing?.phone || '';
+      const email = existing?.email || '';
       const username = document.getElementById('mu-username').value.trim();
       const password = document.getElementById('mu-password').value;
-      const active = document.getElementById('mu-active').value === 'true';
+      const active = isSelf ? true : (document.getElementById('mu-active').value === 'true');
 
       if (!username || !password) {
         showToast('Username and password are required.', 'error');
@@ -4430,34 +4724,49 @@
         return;
       }
 
-      const permissions = {};
-      MANAGER_PERMISSIONS.forEach(p => {
-        permissions[p.key] = Boolean(document.getElementById(`perm-${p.key}`)?.checked);
-      });
+      let permissions;
+      if (role === 'hr') {
+        permissions = { ...(existing?.permissions || {}), all: true };
+      } else {
+        permissions = {};
+        MANAGER_PERMISSIONS.forEach(p => {
+          permissions[p.key] = Boolean(document.getElementById(`perm-${p.key}`)?.checked);
+        });
+      }
 
       let targetUser;
       if (mgrId) {
         const idx = state.users.findIndex(u => u.id === mgrId);
         if (idx !== -1) {
-          state.users[idx] = { ...state.users[idx], name, branch, phone, email, username, password, active, permissions };
+          state.users[idx] = { ...state.users[idx], role, name, branch, phone, email, username, password, active, permissions };
           targetUser = state.users[idx];
-          logAudit(`Updated Manager user ${name} (@${username}) & permissions.`);
-          showToast(`Updated ${name}'s account & access.`);
+          if (isSelf) session.user = targetUser;
+          logAudit(`Updated ${role === 'hr' ? 'HR' : 'Manager'} user ${name} (@${username}).`);
         }
       } else {
         targetUser = {
-          id: 'mgr-' + Date.now(),
-          role: 'manager',
+          id: (role === 'hr' ? 'hr-' : 'mgr-') + Date.now(),
+          role,
           name, branch, phone, email, username, password, active, permissions
         };
         state.users.push(targetUser);
-        logAudit(`Created Manager user ${name} (${branch}) with login @${username}.`);
-        showToast(`Created manager login for ${name}.`);
+        logAudit(`Created ${role === 'hr' ? 'HR' : 'Manager'} user ${name} (${branch}) with login @${username}.`);
       }
 
-      if (targetUser) await dbUpsertUser(targetUser);
       closeQuickModal();
       renderApp();
+
+      if (targetUser) {
+        dbUpsertUser(targetUser).then(dbRes => {
+          if (sbClient && !dbRes?.ok) {
+            showToast('Saved locally only — Supabase save failed!', 'error');
+          } else {
+            showToast(sbClient
+              ? `${role === 'hr' ? 'HR' : 'Manager'} password permanently saved to Supabase & Browser!`
+              : `${role === 'hr' ? 'HR' : 'Manager'} password saved in browser (connect Supabase for multi-device sync).`);
+          }
+        });
+      }
     }
 
     function toggleRevealPassword(mgrId) {
@@ -4477,36 +4786,44 @@
       }
     }
 
-    async function toggleManagerActive(mgrId) {
+    function toggleManagerActive(mgrId) {
       const m = state.users.find(x => x.id === mgrId);
       if (!m) return;
       m.active = !m.active;
       logAudit(`${m.active ? 'Enabled' : 'Disabled'} manager login for ${m.name} (${m.branch}).`);
-      await dbUpsertUser(m);
       showToast(`Manager ${m.active ? 'enabled' : 'disabled'}.`);
       renderApp();
+      dbUpsertUser(m);
     }
 
     function confirmDeleteManager(mgrId) {
       const m = state.users.find(x => x.id === mgrId);
       if (!m) return;
+      if (session.user?.id === mgrId) {
+        showToast('You cannot delete the currently signed-in account.', 'error');
+        return;
+      }
+      if (m.role === 'hr' && getHRUsers().length <= 1) {
+        showToast('At least one HR Admin account must remain active.', 'error');
+        return;
+      }
       const assignedCount = state.callers.filter(c => c.managerId === mgrId).length;
       if (assignedCount > 0) {
         showToast(`Cannot delete ${m.name}: ${assignedCount} caller(s) assigned. Transfer them first.`, 'error');
         return;
       }
-      openConfirmModal('Delete Manager?', `Remove ${m.name} (${m.branch}) and their login credentials permanently?`, async () => {
+      openConfirmModal(`Delete ${m.role === 'hr' ? 'HR User' : 'Manager'}?`, `Remove ${m.name} (${m.branch}) and their login credentials permanently?`, () => {
         state.users = state.users.filter(x => x.id !== mgrId);
         revealedUserIds.delete(mgrId);
-        logAudit(`Deleted manager ${m.name} (${m.branch}).`);
-        await dbDeleteUser(mgrId);
-        showToast('Manager deleted.', 'info');
+        logAudit(`Deleted ${m.role === 'hr' ? 'HR user' : 'manager'} ${m.name} (${m.branch}).`);
+        showToast('Account deleted.', 'info');
         renderApp();
+        dbDeleteUser(mgrId);
       });
     }
 
     // ===================== HR SETTINGS & SUPABASE HANDLERS =====================
-    async function saveHRProfileSettings(e) {
+    function saveHRProfileSettings(e) {
       e.preventDefault();
       const hr = session.user;
       if (!hr || hr.role !== 'hr') return;
@@ -4519,20 +4836,28 @@
         return;
       }
       if (isUsernameTaken(username, hr.id)) {
-        showToast('This User ID conflicts with an existing manager.', 'error');
+        showToast('This User ID conflicts with an existing user.', 'error');
         return;
       }
 
       hr.name = name;
       hr.username = username;
       hr.password = password;
+      hr.permissions = { ...(hr.permissions || {}), all: true };
       const idx = state.users.findIndex(u => u.id === hr.id);
       if (idx !== -1) state.users[idx] = hr;
 
       logAudit(`Updated HR account credentials (@${username}).`);
-      await dbUpsertUser(hr);
-      showToast('HR credentials updated.');
       renderApp();
+      dbUpsertUser(hr).then(dbRes => {
+        if (sbClient && !dbRes?.ok) {
+          showToast('Saved locally only — Supabase save failed!', 'error');
+        } else {
+          showToast(sbClient
+            ? 'HR credentials permanently saved to Supabase & Browser!'
+            : 'HR credentials saved in browser (connect Supabase to sync across devices).');
+        }
+      });
     }
 
     async function saveSupabaseSettings(e) {
@@ -4560,9 +4885,12 @@
       const ok = await syncFromSupabase(false);
       if (ok) {
         const remoteEmptyCallers = state.callers.length === 0 && localCallersBackup.length > 0;
-        const remoteOnlyDefaultUser = state.users.length <= 1 && localUsersBackup.length > 1;
-        if (remoteEmptyCallers || remoteOnlyDefaultUser) {
-          if (localUsersBackup.length > state.users.length) state.users = localUsersBackup;
+        const remoteOnlySeedUser = state.users.length <= 1 && state.users[0]?.id === 'test-1' && state.users[0]?.username === 'test' && state.users[0]?.password === 'test123';
+        const localHasCustomUsers = localUsersBackup.length > 1 || localUsersBackup.some(u => u.role === 'hr' && (u.username !== 'test' || u.password !== 'test123'));
+        if (remoteEmptyCallers || (remoteOnlySeedUser && localHasCustomUsers)) {
+          if (localUsersBackup.length > state.users.length || (remoteOnlySeedUser && localHasCustomUsers)) {
+            state.users = localUsersBackup;
+          }
           if (localCallersBackup.length > state.callers.length) state.callers = localCallersBackup;
           saveLocalCache();
           await pushLocalDataToSupabase();
@@ -4572,11 +4900,32 @@
       }
     }
 
+    function toggleSupabaseCredentialsPanel() {
+      const panel = document.getElementById('sb-credentials-panel');
+      if (panel) panel.classList.toggle('hidden');
+    }
+
     function disconnectSupabase() {
       localStorage.removeItem(SB_SETTINGS_KEY);
       initSupabaseClient();
       showToast('Disconnected from Supabase. Using Local Mode.', 'info');
       renderApp();
+    }
+
+    function copySupabaseConfigSnippet() {
+      const cfg = getEffectiveSupabaseConfig();
+      if (!cfg.url || !cfg.anonKey) {
+        showToast('Connect Supabase first.', 'error');
+        return;
+      }
+      const snippet = `const SUPABASE_CONFIG = {\n  url: '${cfg.url}',\n  anonKey: '${cfg.anonKey}'\n};`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(snippet)
+          .then(() => showToast('SUPABASE_CONFIG copied! Paste inside index.html (lines 550-553) before uploading to GitHub.'))
+          .catch(() => showToast('Copy failed — copy URL & Anon Key manually into SUPABASE_CONFIG.', 'info'));
+      } else {
+        showToast('Copy URL & Anon Key into SUPABASE_CONFIG in index.html.', 'info');
+      }
     }
 
     async function pushLocalDataToSupabase() {
@@ -4590,7 +4939,7 @@
           if (uErr) throw uErr;
         }
         if (state.callers.length) {
-          const { error: cErr } = await sbClient.from('callers').upsert(state.callers.map(callerToDbRow), { onConflict: 'id' });
+          const { error: cErr } = await upsertCallersWithSchemaFallback(state.callers);
           if (cErr) throw cErr;
         }
         showToast('All users & callers pushed to Supabase!');
@@ -4605,35 +4954,34 @@
     function confirmDeleteCaller(callerId) {
       const c = state.callers.find(x => x.id === callerId);
       if (!c) return;
-      openConfirmModal('Delete Caller?', `Remove ${c.name} (${c.empCode}) permanently from the portal?`, async () => {
+      openConfirmModal('Delete Caller?', `Remove ${c.name} (${c.empCode}) permanently from the portal?`, () => {
         state.callers = state.callers.filter(x => x.id !== callerId);
         logAudit(`Deleted caller ${c.name} (${c.empCode}).`);
-        await dbDeleteCaller(callerId);
         showToast('Caller deleted.', 'info');
         renderApp();
+        dbDeleteCaller(callerId);
       });
     }
 
     function confirmClearAllCallers() {
-      openConfirmModal('Clear All Callers?', 'This will remove all caller records. Manager users will remain intact.', async () => {
+      openConfirmModal('Clear All Callers?', 'This will remove all caller records. Manager users will remain intact.', () => {
         state.callers = [];
         logAudit('Cleared all caller records.');
-        await dbClearAllCallers();
         showToast('All caller records cleared.', 'info');
         renderApp();
+        dbClearAllCallers();
       });
     }
 
     function confirmResetDemo() {
-      openConfirmModal('Reset Portal Data?', 'Reset portal data to a clean slate (keeps Test master login only)?', async () => {
-        state = createDefaultData();
+      openConfirmModal('Reset Caller Data?', 'Reset all caller records & activity log? All created HR & Manager passwords will remain saved.', () => {
+        state.callers = [];
+        state.auditLog = [];
+        if (!state.users.length) state.users = [createTestMasterUser()];
         saveLocalCache();
-        if (sbClient) await pushLocalDataToSupabase();
-        showToast('Portal data reset.');
-        if (session.user) {
-          session.user = state.users.find(u => u.id === session.user.id) || state.users[0];
-          renderApp();
-        }
+        showToast('Caller data reset (User logins & passwords kept intact).');
+        renderApp();
+        if (sbClient) dbClearAllCallers();
       });
     }
 
@@ -4648,7 +4996,7 @@
         : state.callers;
 
       const headers = [
-        'Emp Code', 'First Name', 'Last Name', 'Caller Name', 'DOB', 'Manager', 'Branch', 'Process',
+        'Emp Code', 'First Name', 'Last Name', 'Caller Name', 'Gender', 'DOB', 'Manager', 'Branch', 'Process',
         'Joining Date', 'Exit Date', 'Days Completed', 'Status', 'Salary', 'Insurance Status'
       ];
       const csvRows = [headers.join(',')];
@@ -4656,7 +5004,7 @@
         const mgr = getManagerById(c.managerId);
         const meta = getCallerMeta(c);
         const vals = [
-          c.empCode, c.firstName || '', c.lastName || '', c.name, c.dob || '', mgr.name, c.branch || mgr.branch, c.process,
+          c.empCode, c.firstName || '', c.lastName || '', c.name, c.gender || '', c.dob || '', mgr.name, c.branch || mgr.branch, c.process,
           c.joiningDate, c.exitDate || '', meta.days, c.status, c.salary, c.insuranceStatus
         ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
         csvRows.push(vals.join(','));
@@ -4671,6 +5019,48 @@
       a.remove();
       URL.revokeObjectURL(url);
       showToast('CSV exported successfully.');
+    }
+
+    function exportInsuranceCSV() {
+      if (session.user?.role !== 'hr') return;
+      const activeInsFilter = uiFilter.insFilter || 'all';
+      const rows = activeInsFilter === 'all'
+        ? state.callers
+        : state.callers.filter(c => c.insuranceStatus === activeInsFilter);
+
+      if (rows.length === 0) {
+        showToast('No insurance records to export for this filter.', 'error');
+        return;
+      }
+
+      const headers = [
+        'Emp Code', 'First Name', 'Last Name', 'Gender', 'DOB', 'DOJ',
+        'Date of Resignation', 'Manager', 'Branch', 'Insurance Status'
+      ];
+      const csvRows = [headers.join(',')];
+      rows.forEach(c => {
+        const mgr = getManagerById(c.managerId);
+        const parts = String(c.name || '').trim().split(/\s+/).filter(Boolean);
+        const firstName = c.firstName || parts[0] || '';
+        const lastName = c.lastName || parts.slice(1).join(' ') || '';
+        const vals = [
+          c.empCode, firstName, lastName, c.gender || '', c.dob || '', c.joiningDate || '',
+          c.exitDate || '', mgr.name, c.branch || mgr.branch || '', c.insuranceStatus || 'Pending'
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
+        csvRows.push(vals.join(','));
+      });
+
+      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const slug = activeInsFilter === 'all' ? 'all' : activeInsFilter.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+      a.download = `shaha_finlease_insurance_${slug}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${rows.length} insurance record(s).`);
     }
 
     // ===================== HR ONLY: INSURANCE CSV / EXCEL IMPORT =====================
@@ -4744,9 +5134,9 @@
     function downloadInsuranceImportSample() {
       if (session.user?.role !== 'hr') return;
       const sample = [
-        'Emp Code,First Name,Last Name,DOB,DOJ,Date of Resignation,Insurance Status',
-        'SF-2065,Rohan,Deshmukh,1998-05-14,2026-12-01,,Application Submitted',
-        'SF-2066,Priya,Patil,1999-08-22,2026-11-15,,Insurance Created'
+        'Emp Code,First Name,Last Name,Gender,DOB,DOJ,Date of Resignation,Insurance Status',
+        'SF-2065,ROHAN,DESHMUKH,MALE,1998-05-14,2026-12-01,,Application Submitted',
+        'SF-2066,PRIYA,PATIL,FEMALE,1999-08-22,2026-11-15,,Insurance Created'
       ].join('\n');
       const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -4783,7 +5173,7 @@
               <span class="font-bold text-slate-900">Supported Columns:</span>
               <button type="button" onclick="downloadInsuranceImportSample()" class="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer">Download Sample CSV</button>
             </div>
-            <div class="font-mono text-[11px] text-slate-600">Emp Code, First Name, Last Name, DOB, DOJ, Date of Resignation, Insurance Status</div>
+            <div class="font-mono text-[11px] text-slate-600">Emp Code, First Name, Last Name, Gender, DOB, DOJ, Date of Resignation, Insurance Status</div>
             <div class="text-[11px] text-slate-500">Existing <strong>Emp Code</strong> update ho jayenge; naye Emp Code checkbox tick hone par add ho jayenge. Excel se copy-paste bhi kar sakte hain.</div>
           </div>
 
@@ -4829,6 +5219,7 @@
       const colFirst = findCol(['firstname', 'fname']);
       const colLast = findCol(['lastname', 'lname', 'surname']);
       const colFull = findCol(['name', 'callername', 'fullname', 'employeename']);
+      const colGender = findCol(['gender', 'sex']);
       const colDob = findCol(['dob', 'dateofbirth', 'birthdate']);
       const colDoj = findCol(['doj', 'joiningdate', 'dateofjoining']);
       const colExit = findCol(['dateofresignation', 'resignationdate', 'exitdate', 'leftdate', 'dor']);
@@ -4856,6 +5247,8 @@
         const firstIn = colFirst !== -1 ? String(r[colFirst] || '').trim().toUpperCase() : '';
         const lastIn = colLast !== -1 ? String(r[colLast] || '').trim().toUpperCase() : '';
         const fullIn = colFull !== -1 ? String(r[colFull] || '').trim().toUpperCase() : '';
+        const rawG = colGender !== -1 ? String(r[colGender] || '').trim().toUpperCase() : '';
+        const genderIn = (rawG === 'MALE' || rawG === 'M') ? 'MALE' : ((rawG === 'FEMALE' || rawG === 'F') ? 'FEMALE' : '');
         const dobIn = colDob !== -1 ? normalizeImportDate(r[colDob]) : '';
         const dojIn = colDoj !== -1 ? normalizeImportDate(r[colDoj]) : '';
         const exitIn = colExit !== -1 ? normalizeImportDate(r[colExit]) : '';
@@ -4874,6 +5267,7 @@
             existing.name = fullIn || `${nextFirst} ${nextLast}`.trim() || existing.name;
           }
           if (dobIn) existing.dob = dobIn;
+          if (genderIn) existing.gender = genderIn;
           if (dojIn) existing.joiningDate = dojIn;
           if (exitIn) {
             existing.exitDate = exitIn;
@@ -4899,6 +5293,7 @@
             firstName,
             lastName,
             dob: dobIn,
+            gender: genderIn,
             empCode,
             phone: '',
             managerId: matchedMgr ? matchedMgr.id : '',
@@ -4935,7 +5330,7 @@
       saveLocalCache();
       if (sbClient) {
         try {
-          const { error } = await sbClient.from('callers').upsert(changed.map(callerToDbRow), { onConflict: 'id' });
+          const { error } = await upsertCallersWithSchemaFallback(changed);
           if (error) showToast('Saved locally; Supabase sync warning: ' + error.message, 'error');
         } catch (err) {
           showToast('Saved locally; Supabase sync warning.', 'error');
