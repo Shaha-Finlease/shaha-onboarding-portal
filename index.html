@@ -642,7 +642,7 @@
 
     function getEffectiveSupabaseConfig() {
       if (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey) {
-        return { url: normalizeSupabaseUrl(SUPABASE_CONFIG.url), anonKey: SUPABASE_CONFIG.anonKey.trim() };
+        return { url:https://topejnizefdoovpqxjlf.supabase.co/rest/v1/), anonKey: 	sb_publishable_gAEHZJri3ajF6VjpF5SP6A_po3u-h0x };
       }
       try {
         const saved = JSON.parse(localStorage.getItem(SB_SETTINGS_KEY) || '{}');
@@ -4948,7 +4948,7 @@
         const rawHtml = await res.text();
         const re = /const SUPABASE_CONFIG\s*=\s*\{[\s\S]*?\};/;
         if (!re.test(rawHtml)) throw new Error('Config block missing');
-        const updatedHtml = rawHtml.replace(re, replacement);
+        const updatedHtml = rawHtml.replace(re, () => replacement);
         const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
