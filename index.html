@@ -2848,19 +2848,19 @@
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">${escapeHTML(current.username)}</span>
             </div>
-            <form onsubmit="saveHRProfileSettings(event)" class="space-y-3.5">
+            <form onsubmit="saveHRProfileSettings(event)" autocomplete="off" class="space-y-3.5">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Display Name *</label>
-                <input type="text" id="hs-name" required value="${escapeHTML(current.name)}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                <input type="text" id="hs-name" name="hr_display_name" autocomplete="off" required value="${escapeHTML(current.name)}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">User ID *</label>
-                <input type="text" id="hs-username" required value="${escapeHTML(current.username)}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                <input type="text" id="hs-username" name="hr_login_uid" autocomplete="off" required value="${escapeHTML(current.username)}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
                 <div class="relative">
-                  <input type="password" id="hs-password" required value="${escapeHTML(current.password)}" class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-14 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                  <input type="password" id="hs-password" name="hr_login_secret" autocomplete="new-password" required value="${escapeHTML(current.password)}" class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-14 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600" />
                   <button type="button" onclick="toggleInputVisibility('hs-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-blue-600 cursor-pointer">Show</button>
                 </div>
               </div>
@@ -2918,14 +2918,14 @@
             ` : ''}
 
             ${!isHardcoded ? `
-              <form id="sb-credentials-panel" onsubmit="saveSupabaseSettings(event)" class="space-y-3 ${dbMode === 'supabase' ? 'hidden pt-2 border-t border-slate-100' : ''}">
+              <form id="sb-credentials-panel" onsubmit="saveSupabaseSettings(event)" autocomplete="off" class="space-y-3 ${dbMode === 'supabase' ? 'hidden pt-2 border-t border-slate-100' : ''}">
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL *</label>
-                  <input type="url" id="sb-url" value="" placeholder="${dbMode === 'supabase' ? 'Hidden — enter new Project URL to replace' : 'https://your-project.supabase.co'}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                  <input type="text" inputmode="url" id="sb-url" name="sb_project_endpoint" autocomplete="off" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" value="" placeholder="${dbMode === 'supabase' ? 'Hidden — enter new Project URL to replace' : 'https://your-project.supabase.co'}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key *</label>
-                  <input type="password" id="sb-key" value="" placeholder="${dbMode === 'supabase' ? 'Hidden — enter new Anon Key to replace' : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                  <input type="text" id="sb-key" name="sb_anon_token" autocomplete="off" data-lpignore="true" readonly onfocus="this.removeAttribute('readonly')" style="-webkit-text-security: disc;" value="" placeholder="${dbMode === 'supabase' ? 'Hidden — enter new Anon Key to replace' : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
                 </div>
                 <div class="flex flex-wrap gap-2 pt-1">
                   <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Save &amp; Connect</button>
@@ -4632,7 +4632,7 @@
         : (role === 'hr' ? 'Create HR Admin User' : 'Create Branch Manager User & Access');
 
       openQuickModal(modalTitle, `
-        <form onsubmit="saveManagerUserForm(event, '${isEdit ? m.id : ''}')" class="space-y-4">
+        <form onsubmit="saveManagerUserForm(event, '${isEdit ? m.id : ''}')" autocomplete="off" class="space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-slate-700 mb-1">Account Role *</label>
@@ -4651,14 +4651,14 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Login Username *</label>
-              <input type="text" id="mu-username" required value="${escapeHTML(m?.username || '')}" oninput="this.dataset.edited='1'" placeholder="e.g. suresh.nashik" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
+              <input type="text" id="mu-username" name="mgr_login_uid" autocomplete="off" required value="${escapeHTML(m?.username || '')}" oninput="this.dataset.edited='1'" placeholder="e.g. suresh.nashik" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
             </div>
             <div>
               <div class="flex items-center justify-between mb-1">
                 <label class="block text-xs font-semibold text-slate-700">Password *</label>
                 <button type="button" onclick="generateRandomPassword('mu-password')" class="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">Auto-Generate</button>
               </div>
-              <input type="text" id="mu-password" required value="${escapeHTML(m?.password || '')}" placeholder="Set password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
+              <input type="text" id="mu-password" name="mgr_login_secret" autocomplete="new-password" required value="${escapeHTML(m?.password || '')}" placeholder="Set password" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-slate-700 mb-1">Account Status</label>
