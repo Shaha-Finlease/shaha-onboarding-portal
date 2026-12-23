@@ -593,6 +593,8 @@
     let sbClient = null;
     let dbMode = 'local'; // 'local' | 'supabase'
     let isSyncingFromDB = false;
+    let activeSyncPromise = null;
+    let lastSyncErrorMsg = '';
     let lastLocalWriteAt = 0;
     let sbRealtimeChannel = null;
     let sbAutoSyncTimer = null;
@@ -855,49 +857,58 @@
     });
 
     async function syncFromSupabase(silent = false, onlyRenderIfChanged = false) {
-      if (!sbClient || isSyncingFromDB) return false;
-      isSyncingFromDB = true;
-      const prevSnap = onlyRenderIfChanged ? JSON.stringify({ u: state.users, c: state.callers }) : '';
-      try {
-        const [uRes, cRes, aRes] = await Promise.all([
-          sbClient.from('portal_users').select('*').order('created_at', { ascending: true }),
-          sbClient.from('callers').select('*').order('created_at', { ascending: false }),
-          sbClient.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(80)
-        ]);
-        if (uRes.error) throw uRes.error;
-        if (cRes.error) throw cRes.error;
-        if (aRes.error) throw aRes.error;
-
-        state.users = (uRes.data || []).map(dbRowToUser);
-        if (!state.users.some(u => u.role === 'hr')) {
-          state.users.unshift(createTestMasterUser());
-        }
-        state.callers = (cRes.data || []).map(dbRowToCaller);
-        state.auditLog = (aRes.data || []).map(l => ({
-          id: l.id,
-          time: l.created_at ? new Date(l.created_at).toLocaleString('en-IN') : '',
-          actor: l.actor,
-          action: l.action
-        }));
-
-        if (session.user) {
-          const fresh = state.users.find(u => u.id === session.user.id);
-          if (fresh) session.user = fresh;
-        }
-        saveLocalCache();
-        if (!silent) showToast('Synced with Supabase database.');
-        if (session.user) trigger90DayNotifications();
-        if (onlyRenderIfChanged) {
-          return JSON.stringify({ u: state.users, c: state.callers }) !== prevSnap;
-        }
-        return true;
-      } catch (err) {
-        console.error('Supabase sync error:', err);
-        if (!silent) showToast('Supabase sync error: ' + (err.message || 'Check URL/Key & RLS'), 'error');
-        return false;
-      } finally {
-        isSyncingFromDB = false;
+      if (!sbClient) return false;
+      if (isSyncingFromDB && activeSyncPromise) {
+        return await activeSyncPromise;
       }
+      isSyncingFromDB = true;
+      lastSyncErrorMsg = '';
+      const prevSnap = onlyRenderIfChanged ? JSON.stringify({ u: state.users, c: state.callers }) : '';
+      activeSyncPromise = (async () => {
+        try {
+          const [uRes, cRes, aRes] = await Promise.all([
+            sbClient.from('portal_users').select('*').order('created_at', { ascending: true }),
+            sbClient.from('callers').select('*').order('created_at', { ascending: false }),
+            sbClient.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(80)
+          ]);
+          if (uRes.error) throw uRes.error;
+          if (cRes.error) throw cRes.error;
+          if (aRes.error) throw aRes.error;
+
+          state.users = (uRes.data || []).map(dbRowToUser);
+          if (!state.users.some(u => u.role === 'hr')) {
+            state.users.unshift(createTestMasterUser());
+          }
+          state.callers = (cRes.data || []).map(dbRowToCaller);
+          state.auditLog = (aRes.data || []).map(l => ({
+            id: l.id,
+            time: l.created_at ? new Date(l.created_at).toLocaleString('en-IN') : '',
+            actor: l.actor,
+            action: l.action
+          }));
+
+          if (session.user) {
+            const fresh = state.users.find(u => u.id === session.user.id);
+            if (fresh) session.user = fresh;
+          }
+          saveLocalCache();
+          if (!silent) showToast('Synced with Supabase database.');
+          if (session.user) trigger90DayNotifications();
+          if (onlyRenderIfChanged) {
+            return JSON.stringify({ u: state.users, c: state.callers }) !== prevSnap;
+          }
+          return true;
+        } catch (err) {
+          console.error('Supabase sync error:', err);
+          lastSyncErrorMsg = err?.message || 'Check Supabase URL/Key & RLS';
+          if (!silent) showToast('Supabase sync error: ' + lastSyncErrorMsg, 'error');
+          return false;
+        } finally {
+          isSyncingFromDB = false;
+          activeSyncPromise = null;
+        }
+      })();
+      return await activeSyncPromise;
     }
 
     async function dbUpsertUser(user) {
@@ -1269,14 +1280,20 @@
       }
 
       try {
+        let syncOk = true;
         if (sbClient) {
-          await syncFromSupabase(true);
+          syncOk = await syncFromSupabase(true);
         }
 
         const user = state.users.find(u =>
           (u.username || '').trim().toLowerCase() === username ||
           (u.email || '').trim().toLowerCase() === username
         );
+
+        if (!user && sbClient && !syncOk) {
+          showLoginError(`Unable to fetch accounts from Supabase (${lastSyncErrorMsg || 'connection error'}). Please check your internet/RLS policy.`);
+          return;
+        }
 
         if (!user || user.password !== password) {
           showLoginError('Invalid User ID or password. Please verify your credentials.');
@@ -2368,9 +2385,10 @@
             ${renderInsuranceFilterPills(activeTeam)}
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[940px]">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1040px]">
               <thead>
                 <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                  <th class="py-3 px-4 whitespace-nowrap">Reporting Head</th>
                   <th class="py-3 px-4 whitespace-nowrap">Emp Code</th>
                   <th class="py-3 px-4 whitespace-nowrap">First Name</th>
                   <th class="py-3 px-4 whitespace-nowrap">Last Name</th>
@@ -2384,13 +2402,15 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${rows.length === 0 ? `
-                  <tr><td colspan="9" class="py-10 text-center text-xs text-slate-500">No callers match the selected insurance filter.</td></tr>
+                  <tr><td colspan="10" class="py-10 text-center text-xs text-slate-500">No callers match the selected insurance filter.</td></tr>
                 ` : rows.map(c => {
+                  const mgr = getManagerById(c.managerId);
                   const parts = String(c.name || '').trim().split(/\s+/).filter(Boolean);
                   const firstName = c.firstName || parts[0] || '—';
                   const lastName = c.lastName || parts.slice(1).join(' ') || '—';
                   return `
                   <tr class="hover:bg-slate-50/70">
+                    <td class="py-3.5 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHTML(mgr.name || user.name || '—')}</td>
                     <td class="py-3.5 px-4 font-mono text-xs font-bold text-slate-700 whitespace-nowrap">${escapeHTML(c.empCode)}</td>
                     <td class="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap">${escapeHTML(firstName)}</td>
                     <td class="py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap">${escapeHTML(lastName)}</td>
@@ -2637,9 +2657,10 @@
             </div>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1060px]">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1140px]">
               <thead>
                 <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                  <th class="py-3 px-4 whitespace-nowrap">Reporting Head</th>
                   <th class="py-3 px-4 whitespace-nowrap">Emp Code</th>
                   <th class="py-3 px-4 whitespace-nowrap">First Name</th>
                   <th class="py-3 px-4 whitespace-nowrap">Last Name</th>
@@ -2647,14 +2668,14 @@
                   <th class="py-3 px-4 whitespace-nowrap">DOB</th>
                   <th class="py-3 px-4 whitespace-nowrap">DOJ</th>
                   <th class="py-3 px-4 whitespace-nowrap">Date of Resignation</th>
-                  <th class="py-3 px-4 whitespace-nowrap">Manager &amp; Branch</th>
+                  <th class="py-3 px-4 whitespace-nowrap">Branch</th>
                   <th class="py-3 px-4 whitespace-nowrap">Insurance Status</th>
                   <th class="py-3 px-4 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${rows.length === 0 ? `
-                  <tr><td colspan="10" class="py-10 text-center text-xs text-slate-500">No callers match the selected insurance filter.</td></tr>
+                  <tr><td colspan="11" class="py-10 text-center text-xs text-slate-500">No callers match the selected insurance filter.</td></tr>
                 ` : rows.map(c => {
                   const mgr = getManagerById(c.managerId);
                   const parts = String(c.name || '').trim().split(/\s+/).filter(Boolean);
@@ -2662,6 +2683,7 @@
                   const lastName = c.lastName || parts.slice(1).join(' ') || '—';
                   return `
                   <tr class="hover:bg-slate-50/70">
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-800 whitespace-nowrap">${escapeHTML(mgr.name || '—')}</td>
                     <td class="py-3 px-4 font-mono text-xs font-bold text-slate-700 whitespace-nowrap">${escapeHTML(c.empCode)}</td>
                     <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">${escapeHTML(firstName)}</td>
                     <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">${escapeHTML(lastName)}</td>
@@ -2669,7 +2691,7 @@
                     <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">${formatDisplayDate(c.dob)}</td>
                     <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">${formatDisplayDate(c.joiningDate)}</td>
                     <td class="py-3 px-4 text-xs font-medium ${c.exitDate ? 'text-rose-600' : 'text-slate-400'} whitespace-nowrap">${formatDisplayDate(c.exitDate)}</td>
-                    <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">${escapeHTML(mgr.name)} <span class="text-slate-400">(${escapeHTML(c.branch || mgr.branch)})</span></td>
+                    <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">${escapeHTML(c.branch || mgr.branch || '—')}</td>
                     <td class="py-3 px-4 whitespace-nowrap">
                       ${renderInsuranceBadge(c.insuranceStatus)}
                     </td>
@@ -5225,8 +5247,8 @@
       }
 
       const headers = [
-        'Emp Code', 'First Name', 'Last Name', 'Gender', 'DOB', 'DOJ',
-        'Date of Resignation', 'Manager', 'Branch', 'Insurance Status'
+        'Reporting Head', 'Emp Code', 'First Name', 'Last Name', 'Gender', 'DOB', 'DOJ',
+        'Date of Resignation', 'Branch', 'Insurance Status'
       ];
       const csvRows = [headers.join(',')];
       rows.forEach(c => {
@@ -5235,8 +5257,8 @@
         const firstName = c.firstName || parts[0] || '';
         const lastName = c.lastName || parts.slice(1).join(' ') || '';
         const vals = [
-          c.empCode, firstName, lastName, c.gender || '', c.dob || '', c.joiningDate || '',
-          c.exitDate || '', mgr.name, c.branch || mgr.branch || '', c.insuranceStatus || 'Pending'
+          mgr.name || '', c.empCode, firstName, lastName, c.gender || '', c.dob || '', c.joiningDate || '',
+          c.exitDate || '', c.branch || mgr.branch || '', c.insuranceStatus || 'Pending'
         ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
         csvRows.push(vals.join(','));
       });
@@ -5325,9 +5347,9 @@
     function downloadInsuranceImportSample() {
       if (session.user?.role !== 'hr') return;
       const sample = [
-        'Emp Code,First Name,Last Name,Gender,DOB,DOJ,Date of Resignation,Insurance Status',
-        'SF-2065,ROHAN,DESHMUKH,MALE,1998-05-14,2026-12-01,,Application Submitted',
-        'SF-2066,PRIYA,PATIL,FEMALE,1999-08-22,2026-11-15,,Insurance Created'
+        'Reporting Head,Emp Code,First Name,Last Name,Gender,DOB,DOJ,Date of Resignation,Insurance Status',
+        'SUBHASHREE,SF-2065,ROHAN,DESHMUKH,MALE,1998-05-14,2026-12-01,,Application Submitted',
+        'SUBHASHREE,SF-2066,PRIYA,PATIL,FEMALE,1999-08-22,2026-11-15,,Insurance Created'
       ].join('\n');
       const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -5364,7 +5386,7 @@
               <span class="font-bold text-slate-900">Supported Columns:</span>
               <button type="button" onclick="downloadInsuranceImportSample()" class="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer">Download Sample CSV</button>
             </div>
-            <div class="font-mono text-[11px] text-slate-600">Emp Code, First Name, Last Name, Gender, DOB, DOJ, Date of Resignation, Insurance Status</div>
+            <div class="font-mono text-[11px] text-slate-600">Reporting Head, Emp Code, First Name, Last Name, Gender, DOB, DOJ, Date of Resignation, Insurance Status</div>
             <div class="text-[11px] text-slate-500">Existing <strong>Emp Code</strong> records will be updated; new Emp Codes will be added if the checkbox below is checked. You can also copy-paste directly from Excel.</div>
           </div>
 
@@ -5406,6 +5428,7 @@
       const headerKeys = rows[0].map(normHeader);
       const findCol = aliases => headerKeys.findIndex(h => aliases.includes(h));
 
+      const colMgr = findCol(['reportinghead', 'reportingheadname', 'managername', 'manager', 'reportingmanager']);
       const colEmp = findCol(['empcode', 'employeecode', 'code', 'empid']);
       const colFirst = findCol(['firstname', 'fname']);
       const colLast = findCol(['lastname', 'lname', 'surname']);
@@ -5435,6 +5458,8 @@
         const empCode = String(r[colEmp] || '').trim().toUpperCase();
         if (!empCode) { skippedCount++; continue; }
 
+        const mgrIn = colMgr !== -1 ? String(r[colMgr] || '').trim() : '';
+
         const firstIn = colFirst !== -1 ? String(r[colFirst] || '').trim().toUpperCase() : '';
         const lastIn = colLast !== -1 ? String(r[colLast] || '').trim().toUpperCase() : '';
         const fullIn = colFull !== -1 ? String(r[colFull] || '').trim().toUpperCase() : '';
@@ -5447,6 +5472,9 @@
         const branchIn = colBranch !== -1 ? String(r[colBranch] || '').trim().toUpperCase() : '';
         const processIn = colProcess !== -1 ? String(r[colProcess] || '').trim() : '';
         const salaryIn = colSalary !== -1 ? (Number(String(r[colSalary] || '').replace(/[^\d.]/g, '')) || 0) : 0;
+        const matchedMgrByName = mgrIn
+          ? managers.find(m => m.name.trim().toLowerCase() === mgrIn.toLowerCase())
+          : null;
 
         const existing = state.callers.find(c => String(c.empCode || '').trim().toLowerCase() === empCode.toLowerCase());
         if (existing) {
@@ -5456,6 +5484,10 @@
             existing.firstName = nextFirst;
             existing.lastName = nextLast;
             existing.name = fullIn || `${nextFirst} ${nextLast}`.trim() || existing.name;
+          }
+          if (matchedMgrByName) {
+            existing.managerId = matchedMgrByName.id;
+            if (!branchIn && !existing.branch) existing.branch = matchedMgrByName.branch;
           }
           if (dobIn) existing.dob = dobIn;
           if (genderIn) existing.gender = genderIn;
@@ -5475,9 +5507,9 @@
           const firstName = firstIn || fallbackParts[0] || empCode;
           const lastName = lastIn || fallbackParts.slice(1).join(' ');
           const name = fullIn || `${firstName} ${lastName}`.trim();
-          const matchedMgr = branchIn
+          const matchedMgr = matchedMgrByName || (branchIn
             ? managers.find(m => m.branch.toLowerCase() === branchIn.toLowerCase())
-            : null;
+            : null);
           const newCaller = normalizeCaller({
             id: 'c-' + Date.now() + '-' + i,
             name,
