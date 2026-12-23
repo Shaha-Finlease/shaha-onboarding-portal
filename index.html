@@ -1024,6 +1024,45 @@
       return Math.max(0, Math.floor((today - start) / 86400000));
     }
 
+    function formatTenureYMD(isoStart) {
+      if (!isoStart) return '—';
+      const start = new Date(isoStart + 'T00:00:00');
+      if (isNaN(start.getTime())) return '—';
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (today <= start) return '0 Years, 0 Months, 0 Days';
+
+      let years = today.getFullYear() - start.getFullYear();
+      let months = today.getMonth() - start.getMonth();
+      const makeAnchor = (y, m) => {
+        const totalM = start.getFullYear() * 12 + start.getMonth() + y * 12 + m;
+        const ay = Math.floor(totalM / 12);
+        const am = ((totalM % 12) + 12) % 12;
+        const maxDay = new Date(ay, am + 1, 0).getDate();
+        return new Date(ay, am, Math.min(start.getDate(), maxDay));
+      };
+
+      let anchor = makeAnchor(years, months);
+      if (anchor > today) {
+        months -= 1;
+        if (months < 0) {
+          years -= 1;
+          months += 12;
+        }
+        anchor = makeAnchor(years, months);
+      }
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+
+      const utcToday = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+      const utcAnchor = Date.UTC(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
+      const days = Math.max(0, Math.round((utcToday - utcAnchor) / 86400000));
+
+      return `${years} ${years === 1 ? 'Year' : 'Years'}, ${months} ${months === 1 ? 'Month' : 'Months'}, ${days} ${days === 1 ? 'Day' : 'Days'}`;
+    }
+
     function formatDisplayDate(iso) {
       if (!iso) return '—';
       const d = new Date(iso + 'T00:00:00');
@@ -3562,11 +3601,12 @@
           </div>
 
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1120px]">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1220px]">
               <thead>
                 <tr class="bg-slate-50/70 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <th class="py-3 px-5 whitespace-nowrap">Caller &amp; Emp Code</th>
                   <th class="py-3 px-4 whitespace-nowrap">Joining &amp; Probation</th>
+                  <th class="py-3 px-4 whitespace-nowrap">Period</th>
                   <th class="py-3 px-4 whitespace-nowrap">Process</th>
                   <th class="py-3 px-4 whitespace-nowrap">Reporting Head</th>
                   <th class="py-3 px-4 whitespace-nowrap">Branch</th>
@@ -3577,7 +3617,7 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${rows.length === 0 ? `
-                  <tr><td colspan="${isHR ? 7 : 8}" class="py-12 text-center text-xs text-slate-500">No callers match the selected filter.</td></tr>
+                  <tr><td colspan="${isHR ? 8 : 9}" class="py-12 text-center text-xs text-slate-500">No callers match the selected filter.</td></tr>
                 ` : rows.map(c => {
                   const meta = getCallerMeta(c);
                   const mgr = getManagerById(c.managerId);
@@ -3613,6 +3653,11 @@
                         <div class="mt-1.5 w-32 bg-slate-100 rounded-full h-1.5 overflow-hidden">
                           <div class="h-1.5 rounded-full ${meta.isDue ? 'bg-rose-500' : (meta.isConfirmed ? 'bg-emerald-500' : 'bg-blue-600')}" style="width:${meta.isConfirmed ? 100 : meta.pct}%"></div>
                         </div>
+                      </td>
+
+                      <td class="py-3.5 px-4 whitespace-nowrap">
+                        <div class="text-xs font-semibold text-slate-800">${escapeHTML(formatTenureYMD(c.joiningDate))}</div>
+                        <div class="text-[11px] text-slate-400">${c.joiningDate ? `Since ${formatDisplayDate(c.joiningDate)} (${meta.days} total days)` : '—'}</div>
                       </td>
 
                       <td class="py-3.5 px-4 text-xs font-semibold text-slate-800 whitespace-nowrap">${escapeHTML(c.process)}</td>
