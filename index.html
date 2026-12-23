@@ -369,9 +369,10 @@
             <select id="f-process" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
               <option value="Collection Manager">Collection Manager</option>
               <option value="Executive - Customer relation">Executive - Customer relation</option>
+              <option value="Operations">Operations</option>
             </select>
           </div>
-          <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth (DOB)</label>
               <input type="date" id="f-dob" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
@@ -387,10 +388,6 @@
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Joining Date *</label>
               <input type="date" id="f-joiningDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Monthly Gross Salary (₹) *</label>
-              <input type="number" id="f-salary" required min="5000" step="500" placeholder="e.g. 18500" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
             </div>
           </div>
           <div id="f-status-wrap" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -577,13 +574,13 @@
       companySub: 'Registered Non-Banking Financial Company • Human Resources Department',
       refPrefix: 'SFPL/HR/CONF/',
       customTokens: {},
-      fullText: 'Date: {confirmationDate}\nRef: SFPL/HR/CONF/{empCode}\n\nLETTER OF CONFIRMATION\n\nTo,\n{name} (Emp Code: {empCode})\nDesignation / Process: {process}\nBranch: {branch}\nReporting Manager: {manager}\n\nSubject: Confirmation of Services\n\nDear {name},\n\nConsequent to the review of your performance during your probation, we have the pleasure in informing you that, your services are being confirmed with effect from {confirmationDate}.\n\nJoining Date: {joiningDate}\nConfirmation Date: {confirmationDate}\nMonthly Gross Salary: {salary}\n\nAll the other terms and conditions as detailed in your appointment letter remain unchanged.\n\nFor {companyName},\n\nAuthorized Signatory\nHuman Resources Department\n\nEmployee Acceptance Signature: ______________________'
+      fullText: 'Date: {confirmationDate}\nRef: SFPL/HR/CONF/{empCode}\n\nLETTER OF CONFIRMATION\n\nTo,\n{name} (Emp Code: {empCode})\nDesignation / Process: {process}\nBranch: {branch}\nReporting Manager: {manager}\n\nSubject: Confirmation of Services\n\nDear {name},\n\nConsequent to the review of your performance during your probation, we have the pleasure in informing you that, your services are being confirmed with effect from {confirmationDate}.\n\nJoining Date: {joiningDate}\nConfirmation Date: {confirmationDate}\n\nAll the other terms and conditions as detailed in your appointment letter remain unchanged.\n\nFor {companyName},\n\nAuthorized Signatory\nHuman Resources Department\n\nEmployee Acceptance Signature: ______________________'
     };
 
     // Granular permissions HR can grant or revoke for each Branch Manager
     const MANAGER_PERMISSIONS = [
       { key: 'canAddCaller', label: 'Add New Joinees', desc: 'Create new caller onboarding entries in their branch', defaultVal: true },
-      { key: 'canEditCaller', label: 'Edit Caller Details', desc: 'Modify name, emp code, salary & joining details of their team', defaultVal: true },
+      { key: 'canEditCaller', label: 'Edit Caller Details', desc: 'Modify name, emp code, gender & joining details of their team', defaultVal: true },
       { key: 'canSubmitReview', label: 'Submit 90-Day Review', desc: 'Send 90-day recommendations to HR for final approval', defaultVal: true },
       { key: 'canViewLetters', label: 'View Confirmation Letters', desc: 'View & print confirmation letters for confirmed team members', defaultVal: true },
       { key: 'canUpdateInsurance', label: 'Update Insurance Status', desc: 'Mark team caller insurance as Created or Pending', defaultVal: false },
@@ -1078,6 +1075,7 @@
       let proc = c.process || 'Collection Manager';
       if (proc === 'Collections') proc = 'Collection Manager';
       else if (['Tele-Sales', 'Verification', 'Customer Support'].includes(proc)) proc = 'Executive - Customer relation';
+      else if (String(proc).trim().toLowerCase() === 'operations') proc = 'Operations';
 
       const isExited = EXITED_STATUSES.includes(c.status);
       const nameParts = String(c.name || '').trim().split(/\s+/).filter(Boolean);
@@ -1926,6 +1924,12 @@
           iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70',
           barColor: 'bg-emerald-500',
           iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>'
+        },
+        {
+          name: 'Operations',
+          iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70',
+          barColor: 'bg-amber-500',
+          iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>'
         }
       ];
       return `
@@ -2007,6 +2011,7 @@
 
       const colMgrCount = activeTeam.filter(c => c.process === 'Collection Manager').length;
       const execCount = activeTeam.filter(c => c.process === 'Executive - Customer relation').length;
+      const opsCount = activeTeam.filter(c => c.process === 'Operations').length;
 
       const filtered = applyFilters(team);
       const selectedMonth = uiFilter.month || 'all';
@@ -2043,7 +2048,7 @@
               Manage <strong class="text-slate-900">${escapeHTML(user.branch)}</strong> branch roster, monitor probation capacity, and submit 90-day reviews
             </p>
             <span class="px-3 py-1 rounded-lg bg-blue-50 border border-blue-200/70 text-[11px] font-bold text-blue-700">
-              ${colMgrCount} Collection Mgr &bull; ${execCount} Exec CR
+              ${colMgrCount} Collection Mgr &bull; ${execCount} Exec CR &bull; ${opsCount} Operations
             </span>
           </div>
 
@@ -2067,6 +2072,7 @@
                 <option value="all" ${selectedProc === 'all' ? 'selected' : ''}>All Roles</option>
                 <option value="Collection Manager" ${selectedProc === 'Collection Manager' ? 'selected' : ''}>Collection Manager</option>
                 <option value="Executive - Customer relation" ${selectedProc === 'Executive - Customer relation' ? 'selected' : ''}>Executive - Customer relation</option>
+                <option value="Operations" ${selectedProc === 'Operations' ? 'selected' : ''}>Operations</option>
               </select>
 
               <select aria-label="Filter by month" onchange="updateMonthFilter(this.value)" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
@@ -2103,7 +2109,9 @@
                     const meta = getCallerMeta(c);
                     const rolePill = c.process === 'Collection Manager'
                       ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                      : 'bg-indigo-50 text-indigo-700 border border-indigo-200';
+                      : (c.process === 'Operations'
+                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                        : 'bg-indigo-50 text-indigo-700 border border-indigo-200');
                     const stagePill = c.status === 'Confirmed'
                       ? 'bg-emerald-100 text-emerald-800'
                       : (meta.isDue || c.status === 'Pending HR Approval'
@@ -2119,11 +2127,11 @@
                       <tr class="hover:bg-blue-50/30 transition">
                         <td class="py-3.5 px-4">
                           <div class="font-bold text-slate-900 whitespace-nowrap">${escapeHTML(c.name)}</div>
-                          <div class="text-[11px] text-slate-500 font-mono whitespace-nowrap">${escapeHTML(c.empCode)} &bull; ${formatINR(c.salary)}${c.joiningDate ? ` &bull; DOJ: ${formatDisplayDate(c.joiningDate)}` : ''}</div>
+                          <div class="text-[11px] text-slate-500 font-mono whitespace-nowrap">${escapeHTML(c.empCode)}${c.joiningDate ? ` &bull; DOJ: ${formatDisplayDate(c.joiningDate)}` : ''}</div>
                         </td>
                         <td class="py-3.5 px-3 whitespace-nowrap">
                           <span class="inline-block px-2.5 py-1 rounded-md text-[10px] font-bold ${rolePill}">
-                            ${escapeHTML(c.process === 'Collection Manager' ? 'Col. Manager' : 'Exec - CR')}
+                            ${escapeHTML(c.process === 'Collection Manager' ? 'Col. Manager' : (c.process === 'Operations' ? 'Operations' : 'Exec - CR'))}
                           </span>
                         </td>
                         <td class="py-3.5 px-3 whitespace-nowrap">
@@ -2527,7 +2535,6 @@
                       <span class="px-2.5 py-1 rounded-lg font-semibold ${c.insuranceStatus === 'Insurance Created' ? 'bg-emerald-100 text-emerald-800' : (c.insuranceStatus === 'Application Submitted' ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800')}">
                         Insurance: ${escapeHTML(c.insuranceStatus)}
                       </span>
-                      <span class="px-2.5 py-1 rounded-lg font-semibold bg-slate-100 text-slate-700">Salary: ${formatINR(c.salary)}</span>
                     </div>
 
                     <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-xs">
@@ -3532,6 +3539,7 @@
                   <option value="all" ${selectedProc === 'all' ? 'selected' : ''}>Process Type</option>
                   <option value="Collection Manager" ${selectedProc === 'Collection Manager' ? 'selected' : ''}>Collection Manager</option>
                   <option value="Executive - Customer relation" ${selectedProc === 'Executive - Customer relation' ? 'selected' : ''}>Executive - Customer relation</option>
+                  <option value="Operations" ${selectedProc === 'Operations' ? 'selected' : ''}>Operations</option>
                 </select>
               </div>
             </div>
@@ -3562,14 +3570,14 @@
                   <th class="py-3 px-4 whitespace-nowrap">Process</th>
                   <th class="py-3 px-4 whitespace-nowrap">Reporting Head</th>
                   <th class="py-3 px-4 whitespace-nowrap">Branch</th>
-                  <th class="py-3 px-4 whitespace-nowrap">${isHR ? 'Monthly Salary' : 'Salary &amp; Insurance'}</th>
+                  ${!isHR ? '<th class="py-3 px-4 whitespace-nowrap">Insurance</th>' : ''}
                   <th class="py-3 px-4 whitespace-nowrap">Status</th>
                   <th class="py-3 px-5 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${rows.length === 0 ? `
-                  <tr><td colspan="8" class="py-12 text-center text-xs text-slate-500">No callers match the selected filter.</td></tr>
+                  <tr><td colspan="${isHR ? 7 : 8}" class="py-12 text-center text-xs text-slate-500">No callers match the selected filter.</td></tr>
                 ` : rows.map(c => {
                   const meta = getCallerMeta(c);
                   const mgr = getManagerById(c.managerId);
@@ -3611,15 +3619,14 @@
                       <td class="py-3.5 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHTML(mgr.name || '—')}</td>
                       <td class="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">${escapeHTML(c.branch || mgr.branch || '—')}</td>
 
-                      <td class="py-3.5 px-4 whitespace-nowrap">
-                        <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/70 text-xs font-bold text-emerald-700">${formatINR(c.salary)}</span>
-                        ${!isHR ? `
-                          <div class="mt-1 flex items-center gap-1.5">
+                      ${!isHR ? `
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                          <div class="flex items-center gap-1.5">
                             ${renderInsuranceBadge(c.insuranceStatus, 'text-[10px]')}
                             ${(c.insuranceStatus !== 'Insurance Created' && perms.canUpdateInsurance) ? `<button type="button" onclick="openQuickInsuranceModal('${c.id}')" class="text-[10px] font-semibold text-blue-600 hover:underline cursor-pointer">Update</button>` : ''}
                           </div>
-                        ` : ''}
-                      </td>
+                        </td>
+                      ` : ''}
 
                       <td class="py-3.5 px-4 whitespace-nowrap">
                         <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${statusBadge}">${escapeHTML(statusText)}</span>
@@ -3757,7 +3764,6 @@
       document.getElementById('f-branch').value = isEdit ? String(c.branch || fallbackBranch).toUpperCase() : String(fallbackBranch).toUpperCase();
       document.getElementById('f-process').value = isEdit ? c.process : 'Collection Manager';
       document.getElementById('f-joiningDate').value = isEdit ? c.joiningDate : getTodayISO();
-      document.getElementById('f-salary').value = isEdit ? c.salary : 18500;
       statusSel.value = currentStatus;
       document.getElementById('f-exitDate').value = isEdit ? (c.exitDate || '') : '';
       document.getElementById('f-confirmationDate').value = isEdit ? (c.confirmationDate || '') : '';
@@ -3801,7 +3807,7 @@
       const lockedByHRWorkflow = ['Confirmed', 'Pending HR Approval', 'Extended (+30d)'].includes(existingStatus);
       const isValidMgrChange = EXITED_STATUSES.includes(requestedStatus) || requestedStatus === existingStatus || (!lockedByHRWorkflow && requestedStatus === 'Active Probation');
       const status = isHR ? requestedStatus : (isValidMgrChange ? requestedStatus : existingStatus);
-      const salary = Number(document.getElementById('f-salary').value) || 0;
+      const salary = existingCaller ? (Number(existingCaller.salary) || 0) : 0;
       const isExitedStatus = EXITED_STATUSES.includes(status);
       const exitDateVal = isExitedStatus
         ? (document.getElementById('f-exitDate').value || (id ? (state.callers.find(x => x.id === id)?.exitDate || getTodayISO()) : getTodayISO()))
@@ -3849,7 +3855,7 @@
         savedCaller = {
           id: 'c-' + Date.now(),
           ...payload,
-          insuranceType: salary < 21000 ? 'ESIC' : 'GMC',
+          insuranceType: existingCaller?.insuranceType || 'ESIC',
           insuranceStatus: 'Pending',
           draStatus: 'Not Applicable',
           inductionDate: payload.joiningDate,
@@ -5214,7 +5220,7 @@
 
       const headers = [
         'Emp Code', 'First Name', 'Last Name', 'Caller Name', 'Gender', 'DOB', 'Reporting Head', 'Branch', 'Process',
-        'Joining Date', 'Exit Date', 'Days Completed', 'Status', 'Salary', 'Insurance Status'
+        'Joining Date', 'Exit Date', 'Days Completed', 'Status', 'Insurance Status'
       ];
       const csvRows = [headers.join(',')];
       list.forEach(c => {
@@ -5222,7 +5228,7 @@
         const meta = getCallerMeta(c);
         const vals = [
           c.empCode, c.firstName || '', c.lastName || '', c.name, c.gender || '', c.dob || '', mgr.name, c.branch || mgr.branch, c.process,
-          c.joiningDate, c.exitDate || '', meta.days, c.status, c.salary, c.insuranceStatus
+          c.joiningDate, c.exitDate || '', meta.days, c.status, c.insuranceStatus
         ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
         csvRows.push(vals.join(','));
       });
