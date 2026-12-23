@@ -2385,7 +2385,7 @@
             ${renderInsuranceFilterPills(activeTeam)}
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1040px]">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1140px]">
               <thead>
                 <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
                   <th class="py-3 px-4 whitespace-nowrap">Reporting Head</th>
@@ -2396,13 +2396,14 @@
                   <th class="py-3 px-4 whitespace-nowrap">DOB</th>
                   <th class="py-3 px-4 whitespace-nowrap">DOJ</th>
                   <th class="py-3 px-4 whitespace-nowrap">Date of Resignation</th>
+                  <th class="py-3 px-4 whitespace-nowrap">Branch</th>
                   <th class="py-3 px-4 whitespace-nowrap">Insurance Status</th>
                   <th class="py-3 px-4 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${rows.length === 0 ? `
-                  <tr><td colspan="10" class="py-10 text-center text-xs text-slate-500">No callers match the selected insurance filter.</td></tr>
+                  <tr><td colspan="11" class="py-10 text-center text-xs text-slate-500">No callers match the selected insurance filter.</td></tr>
                 ` : rows.map(c => {
                   const mgr = getManagerById(c.managerId);
                   const parts = String(c.name || '').trim().split(/\s+/).filter(Boolean);
@@ -2418,6 +2419,7 @@
                     <td class="py-3.5 px-4 text-xs text-slate-700 whitespace-nowrap">${formatDisplayDate(c.dob)}</td>
                     <td class="py-3.5 px-4 text-xs text-slate-700 whitespace-nowrap">${formatDisplayDate(c.joiningDate)}</td>
                     <td class="py-3.5 px-4 text-xs font-medium ${c.exitDate ? 'text-rose-600' : 'text-slate-400'} whitespace-nowrap">${formatDisplayDate(c.exitDate)}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-700 whitespace-nowrap">${escapeHTML(c.branch || mgr.branch || user.branch || '—')}</td>
                     <td class="py-3.5 px-4 whitespace-nowrap">
                       ${renderInsuranceBadge(c.insuranceStatus)}
                     </td>
@@ -2558,7 +2560,8 @@
               <thead>
                 <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
                   <th class="py-3 px-5">Caller</th>
-                  <th class="py-3 px-4">Manager &amp; Branch</th>
+                  <th class="py-3 px-4">Reporting Head</th>
+                  <th class="py-3 px-4">Branch</th>
                   <th class="py-3 px-4">Confirmed On</th>
                   <th class="py-3 px-4">Letter Status</th>
                   <th class="py-3 px-5 text-right">Action</th>
@@ -2566,7 +2569,7 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${confirmedList.length === 0 ? `
-                  <tr><td colspan="5" class="py-8 text-center text-xs text-slate-500">No confirmed callers yet.</td></tr>
+                  <tr><td colspan="6" class="py-8 text-center text-xs text-slate-500">No confirmed callers yet.</td></tr>
                 ` : confirmedList.map(c => {
                   const mgr = getManagerById(c.managerId);
                   return `
@@ -2575,7 +2578,8 @@
                         <div class="font-bold text-slate-900">${escapeHTML(c.name)}</div>
                         <div class="text-[11px] text-slate-500 font-mono">${escapeHTML(c.empCode)} &bull; ${escapeHTML(c.process)}</div>
                       </td>
-                      <td class="py-3 px-4 text-xs text-slate-700">${escapeHTML(mgr.name)} <span class="text-slate-400">(${escapeHTML(c.branch || mgr.branch)})</span></td>
+                      <td class="py-3 px-4 text-xs font-semibold text-slate-800 whitespace-nowrap">${escapeHTML(mgr.name || '—')}</td>
+                      <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">${escapeHTML(c.branch || mgr.branch || '—')}</td>
                       <td class="py-3 px-4 text-xs text-slate-700">${formatDisplayDate(c.confirmationDate)}</td>
                       <td class="py-3 px-4">
                         ${c.letterShared
@@ -2736,7 +2740,8 @@
               <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1060px]">
                 <thead>
                   <tr class="bg-slate-50/70 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
-                    <th class="py-3 px-4 whitespace-nowrap">Manager &amp; Branch</th>
+                    <th class="py-3 px-4 whitespace-nowrap">Reporting Head</th>
+                    <th class="py-3 px-4 whitespace-nowrap">Branch</th>
                     <th class="py-3 px-4 whitespace-nowrap">Login Credentials</th>
                     <th class="py-3 px-4 whitespace-nowrap">Granted Access Permissions</th>
                     <th class="py-3 px-3 text-center whitespace-nowrap">Team Count</th>
@@ -2746,7 +2751,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                   ${managers.length === 0 ? `
-                    <tr><td colspan="6" class="py-10 text-center text-xs text-slate-500">No manager users created yet. Click "+ Create Manager User" to add one.</td></tr>
+                    <tr><td colspan="7" class="py-10 text-center text-xs text-slate-500">No manager users created yet. Click "+ Create Manager User" to add one.</td></tr>
                   ` : managers.map(m => {
                     const count = state.callers.filter(c => c.managerId === m.id).length;
                     const perms = getUserPermissions(m);
@@ -2754,10 +2759,8 @@
                     const enabledPerms = MANAGER_PERMISSIONS.filter(p => perms[p.key]);
                     return `
                       <tr class="hover:bg-slate-50/70 align-middle">
-                        <td class="py-3.5 px-4 whitespace-nowrap">
-                          <div class="font-bold text-slate-900">${escapeHTML(m.name)}</div>
-                          <div class="text-[11px] text-slate-500">${escapeHTML(m.branch)} Branch</div>
-                        </td>
+                        <td class="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">${escapeHTML(m.name)}</td>
+                        <td class="py-3.5 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHTML(m.branch || '—')}</td>
                         <td class="py-3.5 px-4 space-y-1 whitespace-nowrap">
                           <div><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-xs font-bold">${escapeHTML(m.username)}</span></div>
                           <div class="flex items-center gap-2 text-xs">
@@ -3551,12 +3554,14 @@
           </div>
 
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[960px]">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1120px]">
               <thead>
                 <tr class="bg-slate-50/70 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <th class="py-3 px-5 whitespace-nowrap">Caller &amp; Emp Code</th>
                   <th class="py-3 px-4 whitespace-nowrap">Joining &amp; Probation</th>
-                  <th class="py-3 px-4 whitespace-nowrap">Process &amp; Manager</th>
+                  <th class="py-3 px-4 whitespace-nowrap">Process</th>
+                  <th class="py-3 px-4 whitespace-nowrap">Reporting Head</th>
+                  <th class="py-3 px-4 whitespace-nowrap">Branch</th>
                   <th class="py-3 px-4 whitespace-nowrap">${isHR ? 'Monthly Salary' : 'Salary &amp; Insurance'}</th>
                   <th class="py-3 px-4 whitespace-nowrap">Status</th>
                   <th class="py-3 px-5 text-right whitespace-nowrap">Actions</th>
@@ -3564,7 +3569,7 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${rows.length === 0 ? `
-                  <tr><td colspan="6" class="py-12 text-center text-xs text-slate-500">No callers match the selected filter.</td></tr>
+                  <tr><td colspan="8" class="py-12 text-center text-xs text-slate-500">No callers match the selected filter.</td></tr>
                 ` : rows.map(c => {
                   const meta = getCallerMeta(c);
                   const mgr = getManagerById(c.managerId);
@@ -3602,10 +3607,9 @@
                         </div>
                       </td>
 
-                      <td class="py-3.5 px-4 whitespace-nowrap">
-                        <div class="text-xs font-semibold text-slate-800">${escapeHTML(c.process)}</div>
-                        <div class="text-[11px] text-slate-400">${escapeHTML(c.branch || mgr.branch)}${isHR ? ` &bull; ${escapeHTML(mgr.name)}` : ''}</div>
-                      </td>
+                      <td class="py-3.5 px-4 text-xs font-semibold text-slate-800 whitespace-nowrap">${escapeHTML(c.process)}</td>
+                      <td class="py-3.5 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHTML(mgr.name || '—')}</td>
+                      <td class="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">${escapeHTML(c.branch || mgr.branch || '—')}</td>
 
                       <td class="py-3.5 px-4 whitespace-nowrap">
                         <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/70 text-xs font-bold text-emerald-700">${formatINR(c.salary)}</span>
@@ -5209,7 +5213,7 @@
         : state.callers;
 
       const headers = [
-        'Emp Code', 'First Name', 'Last Name', 'Caller Name', 'Gender', 'DOB', 'Manager', 'Branch', 'Process',
+        'Emp Code', 'First Name', 'Last Name', 'Caller Name', 'Gender', 'DOB', 'Reporting Head', 'Branch', 'Process',
         'Joining Date', 'Exit Date', 'Days Completed', 'Status', 'Salary', 'Insurance Status'
       ];
       const csvRows = [headers.join(',')];
@@ -5347,9 +5351,9 @@
     function downloadInsuranceImportSample() {
       if (session.user?.role !== 'hr') return;
       const sample = [
-        'Reporting Head,Emp Code,First Name,Last Name,Gender,DOB,DOJ,Date of Resignation,Insurance Status',
-        'SUBHASHREE,SF-2065,ROHAN,DESHMUKH,MALE,1998-05-14,2026-12-01,,Application Submitted',
-        'SUBHASHREE,SF-2066,PRIYA,PATIL,FEMALE,1999-08-22,2026-11-15,,Insurance Created'
+        'Reporting Head,Emp Code,First Name,Last Name,Gender,DOB,DOJ,Date of Resignation,Branch,Insurance Status',
+        'SUBHASHREE,SF-2065,ROHAN,DESHMUKH,MALE,1998-05-14,2026-12-01,,BANGALORE,Application Submitted',
+        'SUBHASHREE,SF-2066,PRIYA,PATIL,FEMALE,1999-08-22,2026-11-15,,BANGALORE,Insurance Created'
       ].join('\n');
       const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -5386,7 +5390,7 @@
               <span class="font-bold text-slate-900">Supported Columns:</span>
               <button type="button" onclick="downloadInsuranceImportSample()" class="text-[11px] font-bold text-blue-700 hover:underline cursor-pointer">Download Sample CSV</button>
             </div>
-            <div class="font-mono text-[11px] text-slate-600">Reporting Head, Emp Code, First Name, Last Name, Gender, DOB, DOJ, Date of Resignation, Insurance Status</div>
+            <div class="font-mono text-[11px] text-slate-600">Reporting Head, Emp Code, First Name, Last Name, Gender, DOB, DOJ, Date of Resignation, Branch, Insurance Status</div>
             <div class="text-[11px] text-slate-500">Existing <strong>Emp Code</strong> records will be updated; new Emp Codes will be added if the checkbox below is checked. You can also copy-paste directly from Excel.</div>
           </div>
 
