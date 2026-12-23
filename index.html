@@ -370,6 +370,9 @@
               <option value="Collection Manager">Collection Manager</option>
               <option value="Executive - Customer relation">Executive - Customer relation</option>
               <option value="Operations">Operations</option>
+              <option value="Field Executive">Field Executive</option>
+              <option value="CEO">CEO</option>
+              <option value="HR">HR</option>
             </select>
           </div>
           <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -576,6 +579,75 @@
       customTokens: {},
       fullText: 'Date: {confirmationDate}\nRef: SFPL/HR/CONF/{empCode}\n\nLETTER OF CONFIRMATION\n\nTo,\n{name} (Emp Code: {empCode})\nDesignation / Process: {process}\nBranch: {branch}\nReporting Manager: {manager}\n\nSubject: Confirmation of Services\n\nDear {name},\n\nConsequent to the review of your performance during your probation, we have the pleasure in informing you that, your services are being confirmed with effect from {confirmationDate}.\n\nJoining Date: {joiningDate}\nConfirmation Date: {confirmationDate}\n\nAll the other terms and conditions as detailed in your appointment letter remain unchanged.\n\nFor {companyName},\n\nAuthorized Signatory\nHuman Resources Department\n\nEmployee Acceptance Signature: ______________________'
     };
+
+    const PROCESS_CONFIG = [
+      {
+        name: 'Collection Manager',
+        short: 'Col. Manager',
+        pill: 'bg-blue-50 text-blue-700 border border-blue-200',
+        iconBg: 'bg-indigo-50 text-indigo-600 border-indigo-200/70',
+        barColor: 'bg-indigo-600',
+        iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1m-6 4h1m4 0h1"/>'
+      },
+      {
+        name: 'Executive - Customer relation',
+        short: 'Exec - CR',
+        pill: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
+        iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70',
+        barColor: 'bg-emerald-500',
+        iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>'
+      },
+      {
+        name: 'Operations',
+        short: 'Operations',
+        pill: 'bg-amber-50 text-amber-700 border border-amber-200',
+        iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70',
+        barColor: 'bg-amber-500',
+        iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>'
+      },
+      {
+        name: 'Field Executive',
+        short: 'Field Exec',
+        pill: 'bg-cyan-50 text-cyan-700 border border-cyan-200',
+        iconBg: 'bg-cyan-50 text-cyan-600 border-cyan-200/70',
+        barColor: 'bg-cyan-500',
+        iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>'
+      },
+      {
+        name: 'CEO',
+        short: 'CEO',
+        pill: 'bg-purple-50 text-purple-700 border border-purple-200',
+        iconBg: 'bg-purple-50 text-purple-600 border-purple-200/70',
+        barColor: 'bg-purple-600',
+        iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6l3 4 4-3-1.5 9h-11L5 7l4 3 3-4z"/>'
+      },
+      {
+        name: 'HR',
+        short: 'HR',
+        pill: 'bg-rose-50 text-rose-700 border border-rose-200',
+        iconBg: 'bg-rose-50 text-rose-600 border-rose-200/70',
+        barColor: 'bg-rose-500',
+        iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>'
+      }
+    ];
+
+    function getProcessMeta(procName) {
+      const key = String(procName || '').trim().toLowerCase();
+      return PROCESS_CONFIG.find(p => p.name.toLowerCase() === key) || {
+        name: procName || 'Collection Manager',
+        short: procName || 'Other',
+        pill: 'bg-slate-100 text-slate-700 border border-slate-200',
+        iconBg: 'bg-slate-50 text-slate-600 border-slate-200/70',
+        barColor: 'bg-slate-500',
+        iconPath: ''
+      };
+    }
+
+    function renderProcessOptionsHTML(selectedVal = '') {
+      return PROCESS_CONFIG.map(p =>
+        `<option value="${escapeHTML(p.name)}" ${selectedVal === p.name ? 'selected' : ''}>${escapeHTML(p.name)}</option>`
+      ).join('');
+    }
 
     // Granular permissions HR can grant or revoke for each Branch Manager
     const MANAGER_PERMISSIONS = [
@@ -1111,10 +1183,14 @@
       else if (dra === 'Cleared') dra = 'Certified';
       else if (dra === 'Pending') dra = 'Enrolled';
 
-      let proc = c.process || 'Collection Manager';
+      let proc = String(c.process || 'Collection Manager').trim();
+      const procLower = proc.toLowerCase();
       if (proc === 'Collections') proc = 'Collection Manager';
       else if (['Tele-Sales', 'Verification', 'Customer Support'].includes(proc)) proc = 'Executive - Customer relation';
-      else if (String(proc).trim().toLowerCase() === 'operations') proc = 'Operations';
+      else {
+        const matchedProc = PROCESS_CONFIG.find(p => p.name.toLowerCase() === procLower);
+        if (matchedProc) proc = matchedProc.name;
+      }
 
       const isExited = EXITED_STATUSES.includes(c.status);
       const nameParts = String(c.name || '').trim().split(/\s+/).filter(Boolean);
@@ -1951,28 +2027,8 @@
     }
 
     function renderProcessBreakdownCard(activeList, title = 'Department / Process Headcount', sub = 'Active caller distribution across processes') {
-      const processes = [
-        {
-          name: 'Collection Manager',
-          iconBg: 'bg-indigo-50 text-indigo-600 border-indigo-200/70',
-          barColor: 'bg-indigo-600',
-          iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1m-6 4h1m4 0h1"/>'
-        },
-        {
-          name: 'Executive - Customer relation',
-          iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70',
-          barColor: 'bg-emerald-500',
-          iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>'
-        },
-        {
-          name: 'Operations',
-          iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70',
-          barColor: 'bg-amber-500',
-          iconPath: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>'
-        }
-      ];
       return `
-        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 flex flex-col justify-between gap-4 h-full">
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-5 flex flex-col justify-between gap-3 h-full">
           <div class="flex items-start justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-slate-900">${escapeHTML(title)}</h3>
@@ -1980,22 +2036,22 @@
             </div>
             <span class="px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200/70 text-blue-700 text-[11px] font-bold shrink-0">${activeList.length} Active</span>
           </div>
-          <div class="space-y-3 my-auto">
-            ${processes.map(proc => {
+          <div class="space-y-2 my-auto">
+            ${PROCESS_CONFIG.map(proc => {
               const count = activeList.filter(c => c.process === proc.name).length;
               const pct = activeList.length ? Math.round((count / activeList.length) * 100) : 0;
               return `
-                <div class="rounded-xl border border-slate-200/70 bg-slate-50/40 p-3.5 flex items-center gap-3">
-                  <div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${proc.iconBg}">
+                <div class="rounded-xl border border-slate-200/70 bg-slate-50/40 px-3 py-2.5 flex items-center gap-3">
+                  <div class="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${proc.iconBg}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${proc.iconPath}</svg>
                   </div>
-                  <div class="flex-1 min-w-0 space-y-1.5">
+                  <div class="flex-1 min-w-0 space-y-1">
                     <div class="flex items-center justify-between gap-2 text-xs">
                       <span class="font-semibold text-slate-800 truncate">${escapeHTML(proc.name)}</span>
                       <span class="font-bold text-slate-900 shrink-0">${count} callers <span class="text-slate-400 font-medium">(${pct}%)</span></span>
                     </div>
-                    <div class="h-2 w-full bg-slate-200/80 rounded-full overflow-hidden">
-                      <div class="h-2 rounded-full ${proc.barColor} transition-all" style="width:${pct}%"></div>
+                    <div class="h-1.5 w-full bg-slate-200/80 rounded-full overflow-hidden">
+                      <div class="h-1.5 rounded-full ${proc.barColor} transition-all" style="width:${pct}%"></div>
                     </div>
                   </div>
                 </div>
@@ -2048,9 +2104,9 @@
       const readyCount = activeTeam.filter(c => c.status === 'Confirmed' || getCallerMeta(c).isDue || c.status === 'Pending HR Approval').length;
       const readinessPct = activeTeam.length ? Math.round((readyCount / activeTeam.length) * 100) : 0;
 
-      const colMgrCount = activeTeam.filter(c => c.process === 'Collection Manager').length;
-      const execCount = activeTeam.filter(c => c.process === 'Executive - Customer relation').length;
-      const opsCount = activeTeam.filter(c => c.process === 'Operations').length;
+      const procSummaryParts = PROCESS_CONFIG
+        .map(p => ({ short: p.short, count: activeTeam.filter(c => c.process === p.name).length }))
+        .filter((item, idx) => idx < 3 || item.count > 0);
 
       const filtered = applyFilters(team);
       const selectedMonth = uiFilter.month || 'all';
@@ -2087,7 +2143,7 @@
               Manage <strong class="text-slate-900">${escapeHTML(user.branch)}</strong> branch roster, monitor probation capacity, and submit 90-day reviews
             </p>
             <span class="px-3 py-1 rounded-lg bg-blue-50 border border-blue-200/70 text-[11px] font-bold text-blue-700">
-              ${colMgrCount} Collection Mgr &bull; ${execCount} Exec CR &bull; ${opsCount} Operations
+              ${procSummaryParts.map(item => `${item.count} ${escapeHTML(item.short)}`).join(' &bull; ')}
             </span>
           </div>
 
@@ -2109,9 +2165,7 @@
 
               <select aria-label="Filter by role" onchange="updateProcessFilter(this.value)" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
                 <option value="all" ${selectedProc === 'all' ? 'selected' : ''}>All Roles</option>
-                <option value="Collection Manager" ${selectedProc === 'Collection Manager' ? 'selected' : ''}>Collection Manager</option>
-                <option value="Executive - Customer relation" ${selectedProc === 'Executive - Customer relation' ? 'selected' : ''}>Executive - Customer relation</option>
-                <option value="Operations" ${selectedProc === 'Operations' ? 'selected' : ''}>Operations</option>
+                ${renderProcessOptionsHTML(selectedProc)}
               </select>
 
               <select aria-label="Filter by month" onchange="updateMonthFilter(this.value)" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
@@ -2146,11 +2200,8 @@
                     </tr>
                   ` : filtered.map(c => {
                     const meta = getCallerMeta(c);
-                    const rolePill = c.process === 'Collection Manager'
-                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                      : (c.process === 'Operations'
-                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                        : 'bg-indigo-50 text-indigo-700 border border-indigo-200');
+                    const procMeta = getProcessMeta(c.process);
+                    const rolePill = procMeta.pill;
                     const stagePill = c.status === 'Confirmed'
                       ? 'bg-emerald-100 text-emerald-800'
                       : (meta.isDue || c.status === 'Pending HR Approval'
@@ -2170,7 +2221,7 @@
                         </td>
                         <td class="py-3.5 px-3 whitespace-nowrap">
                           <span class="inline-block px-2.5 py-1 rounded-md text-[10px] font-bold ${rolePill}">
-                            ${escapeHTML(c.process === 'Collection Manager' ? 'Col. Manager' : (c.process === 'Operations' ? 'Operations' : 'Exec - CR'))}
+                            ${escapeHTML(procMeta.short)}
                           </span>
                         </td>
                         <td class="py-3.5 px-3 whitespace-nowrap">
@@ -3576,9 +3627,7 @@
 
                 <select aria-label="Filter by Process Type" onchange="updateProcessFilter(this.value)" class="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-medium bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
                   <option value="all" ${selectedProc === 'all' ? 'selected' : ''}>Process Type</option>
-                  <option value="Collection Manager" ${selectedProc === 'Collection Manager' ? 'selected' : ''}>Collection Manager</option>
-                  <option value="Executive - Customer relation" ${selectedProc === 'Executive - Customer relation' ? 'selected' : ''}>Executive - Customer relation</option>
-                  <option value="Operations" ${selectedProc === 'Operations' ? 'selected' : ''}>Operations</option>
+                  ${renderProcessOptionsHTML(selectedProc)}
                 </select>
               </div>
             </div>
